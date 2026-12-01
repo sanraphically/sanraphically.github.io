@@ -7,7 +7,7 @@
 
    dawn    a pastel pearl aurora on luminous air: three folded ribbons with braided gleaming line work & celestial arcs
    edge    the limb of a world: marbled fluid under differential rotation, a hot rim, dipole field loops
-   bow     Descartes' rainbow: red outside, violet inside, secondary bow reversed, Alexander's dark band
+   bow     Descartes' triple rainbow: primary red-outside, secondary reversed across Alexander's band, tertiary outer whisper
    aurora  a silk celestial curtain: three layered folds rising along the field with gleaming contour filigree, planetary arcs & diagonal star-streaks */
 (function () {
   'use strict';
@@ -65,16 +65,17 @@
     'void main(){float A=R.x/R.y;vec2 uv=gl_FragCoord.xy/R,p=vec2((uv.x-.5)*A,uv.y);',
     /* periwinkle above, lilac, then blush at the horizon */
     'vec3 sky=mix(vec3(.74,.88,.975),vec3(.89,.83,.98),smoothstep(.78,.46,uv.y));sky=mix(sky,vec3(1.,.90,.945),smoothstep(.52,.22,uv.y));',
-    'float r0=mix(.6,1.5,smoothstep(.5,2.3,A)),bw=r0*.064+.012,cy=.68-r0;vec2 v=p-vec2(.05*A,cy);float rho=length(v),th=atan(v.x,v.y);',
-    /* brighter inside the bow; Alexander\'s dark band between the bows */
-    'float r2=r0*1.215;sky+=.045*smoothstep(r0-bw*14.,r0-bw*1.4,rho)*smoothstep(r0,r0-bw*1.2,rho);sky*=1.-.028*smoothstep(r0+bw,r0+bw*2.,rho)*smoothstep(r2-bw*2.,r2-bw,rho);',
+    'float r0=mix(.56,1.38,smoothstep(.5,2.3,A)),bw=mix(.041,.062,smoothstep(.5,2.3,A)),cy=.525-r0;vec2 v=p-vec2(.05*A,cy);float rho=length(v),th=atan(v.x,v.y);',
+    /* brighter inside the primary bow; Alexander\'s dark band between primary and secondary; three bows rising into the sky */
+    'float r2=r0+bw*2.75,r3=r2+bw*2.35;sky+=.045*smoothstep(r0-bw*12.,r0-bw*1.4,rho)*smoothstep(r0,r0-bw*1.2,rho);sky*=1.-.032*smoothstep(r0+bw,r0+bw*1.7,rho)*smoothstep(r2-bw*1.7,r2-bw,rho);',
     'float streak=.93+.14*n2(vec2(th*640.,rho*3.));',
-    'float s1=(rho-r0)/bw,a1=exp(-q4(s1/1.16))*streak;sky=mix(sky,band(clamp(s1*.5+.5,0.,1.)),a1*.94);',
-    'float s2=(rho-r2)/(bw*.8),a2=exp(-q4(s2/1.16))*streak;sky=mix(sky,band(clamp(.5-s2*.5,0.,1.)),a2*.3);',
+    'float s1=(rho-r0)/bw,a1=exp(-q4(s1/1.16))*streak;sky=mix(sky,band(clamp(s1*.5+.5,0.,1.)),a1*.92);',
+    'float s2=(rho-r2)/(bw*.86),a2=exp(-q4(s2/1.16))*streak;sky=mix(sky,band(clamp(.5-s2*.5,0.,1.)),a2*.55);',
+    'float s3=(rho-r3)/(bw*.74),a3=exp(-q4(s3/1.16))*streak;sky=mix(sky,band(clamp(s3*.5+.5,0.,1.)),a3*.37);',
     'if(p.y<top(p.x)+.26){vec2 q=p+vec2(T*.005,0.);float e0=.022,D=dens(q),dx=(dens(q+vec2(e0,0.))-dens(q-vec2(e0,0.)))/(2.*e0),dy=(dens(q+vec2(0.,e0))-dens(q-vec2(0.,e0)))/(2.*e0);',
     'float m=smoothstep(-.012,.06,D+.02*(fb3(p*16.+T*.01)-.5));vec3 n=normalize(vec3(-dx*.62,-dy*.62,1.)),L=normalize(vec3(-.4,.74,.55));float lam=clamp(dot(n,L),0.,1.),dep=clamp(D/.34,0.,1.);',
     'vec3 cc=mix(vec3(.87,.78,.975),vec3(1.,.83,.91),smoothstep(.2,.62,lam));cc=mix(cc,vec3(1.,.99,.985),smoothstep(.56,.94,lam));cc=mix(cc,vec3(.86,.80,.98),dep*dep*.55);',
-    'sky=mix(sky,cc,m);}float e=smoothstep(1.,.74,uv.y);gl_FragColor=done(sky,e);}'
+    'sky=mix(sky,cc,m);}float e=smoothstep(1.,.80,uv.y);gl_FragColor=done(sky,e);}'
   ].join('\n');
 
   /* Ethereal pale ice-blue & champagne-pearl atmospheric veil behind the Day aurora */
@@ -403,7 +404,7 @@
         s.fillStyle = fg;
         for (i = 0, n = mob ? 110 : 280; i < n; i++) { x = rand(0, W); y = rand(topL, botL + (dark ? H * .06 : 0)); s.globalAlpha = Math.min(1, (y - topL) / (H * .12)) * rand(.3, .95); s.beginPath(); s.arc(x, y, Math.random() < .09 ? rand(.85, 1.25) : rand(.28, .72), 0, TAU); s.fill(); }
         for (i = 0, n = mob ? 10 : 20; i < n; i++) spark.push({ x: rand(.03, .97) * W, y: rand(topL + 10, botL), R: rand(4, 11.5), r: .72, a: rand(.65, 1), f: rand(.3, 1.1), p: rand(0, 7), chrome: dark && i < 5 });
-        if (!dark) moon = { x: W * (mob ? .24 : .3), y: H * .22, r: mob ? 15 : 22 };
+        if (!dark) moon = { x: W * (mob ? .2 : .22), y: H * (mob ? .16 : .19), r: mob ? 15 : 22 };
         if (dark) {
           seedCelestialArcs(true, mob);
           seedRibbonStars(key, mob);
@@ -447,12 +448,23 @@
         for (i = 0, n = mob ? 4 : 7; i < n; i++) { p = main[Math.floor(rand(.40, .94) * main.length)]; var t2 = TINTS[i % 5]; puffs.push({ x: p.x + rand(-90, 90), y: p.y + rand(-70, 70), R: i < 2 ? rand(mob ? 18 : 24, mob ? 24 : 34) : rand(mob ? 9 : 12, mob ? 14 : 19), rot: rand(-.5, .5), tint: t2[0], glow: t2[1], f: rand(.25, .55), p: rand(0, 7) }); }
       }
     }
-    function bowGeom() { var A = W / H, sm = Math.max(0, Math.min(1, (A - .5) / 1.8)), e = sm * sm * (3 - 2 * sm), r0 = .6 + (1.5 - .6) * e; return { r0: r0, bw: r0 * .064 + .012, cy: .68 - r0, cx: .05 * A }; }
+    function bowGeom() {
+      var A = W / H, sm = Math.max(0, Math.min(1, (A - .5) / 1.8)), e = sm * sm * (3 - 2 * sm);
+      var r0 = .56 + (1.38 - .56) * e, bw = .041 + (.062 - .041) * e, r2 = r0 + bw * 2.75, r3 = r2 + bw * 2.35;
+      return { r0: r0, r2: r2, r3: r3, bw: bw, cy: .525 - r0, cx: .05 * A };
+    }
     function seedBowStars(mob) {
-      var b = bowGeom(), A = W / H, i, n, c = function (a, off) { var r = b.r0 + off * b.bw; return [(b.cx + Math.sin(a) * r + A / 2) * H, (1 - (b.cy + Math.cos(a) * r)) * H]; }, lim = Math.min(1.25, Math.asin(Math.min(1, (A * .62) / b.r0)));
-      for (i = 0, n = mob ? 14 : 30; i < n; i++) { var q = c(rand(-lim, lim), rand(-1.05, 1.05)); spark.push({ x: q[0], y: q[1], R: i < 5 ? rand(11, mob ? 16 : 22) : rand(4, 9), r: .86, a: 1, f: rand(.4, 1.1), p: rand(0, 7), burst: true }); }
-      for (i = 0, n = mob ? 26 : 70; i < n; i++) { var d = c(rand(-lim, lim), rand(-1.2, 1.2)); dots.push({ x: d[0], y: d[1], r: rand(.6, 2), c: '#fff', f: rand(.5, 1.4), p: rand(0, 7) }); }
-      for (i = 0, n = mob ? 3 : 6; i < n; i++) { var t3 = TINTS[i % 5], e2 = c(rand(-lim * .9, lim * .9), rand(1.8, 3.4) * (i % 2 ? 1 : -1)); puffs.push({ x: e2[0], y: e2[1], R: i < 2 ? rand(mob ? 15 : 20, mob ? 20 : 30) : rand(mob ? 9 : 11, mob ? 13 : 17), rot: rand(-.5, .5), tint: t3[0], glow: t3[1], f: rand(.25, .55), p: rand(0, 7) }); }
+      var b = bowGeom(), A = W / H, i, n;
+      var pt = function (rad, a, off, w) { var r = rad + off * w; return [(b.cx + Math.sin(a) * r + A / 2) * H, (1 - (b.cy + Math.cos(a) * r)) * H]; };
+      var bows = [[b.r0, b.bw, 1], [b.r2, b.bw * .86, .62], [b.r3, b.bw * .74, .36]];
+      bows.forEach(function (bw, bi) {
+        var lim = Math.min(1.25, Math.asin(Math.min(1, (A * .62) / bw[0])));
+        var sn = Math.round((mob ? 10 : 20) * bw[2]), dn = Math.round((mob ? 18 : 48) * bw[2]);
+        for (i = 0; i < sn; i++) { var q = pt(bw[0], rand(-lim, lim), rand(-1.05, 1.05), bw[1]); if (q[1] < H * .09) continue; spark.push({ x: q[0], y: q[1], R: bi === 0 && i < 4 ? rand(11, mob ? 16 : 22) : rand(4, 9.5), r: .86, a: bi === 0 ? 1 : bi === 1 ? .85 : .7, f: rand(.4, 1.1), p: rand(0, 7), burst: true }); }
+        for (i = 0; i < dn; i++) { var d = pt(bw[0], rand(-lim, lim), rand(-1.2, 1.2), bw[1]); if (d[1] < H * .08) continue; dots.push({ x: d[0], y: d[1], r: rand(.6, 1.9), c: '#fff', f: rand(.5, 1.4), p: rand(0, 7) }); }
+      });
+      var lim1 = Math.min(1.25, Math.asin(Math.min(1, (A * .62) / b.r0)));
+      for (i = 0, n = mob ? 3 : 6; i < n; i++) { var t3 = TINTS[i % 5], e2 = pt(b.r0, rand(-lim1 * .9, lim1 * .9), rand(1.6, 4.2) * (i % 2 ? 1 : -1), b.bw); if (e2[1] < H * .14) continue; puffs.push({ x: e2[0], y: e2[1], R: i < 2 ? rand(mob ? 15 : 20, mob ? 20 : 30) : rand(mob ? 9 : 11, mob ? 13 : 17), rot: rand(-.5, .5), tint: t3[0], glow: t3[1], f: rand(.25, .55), p: rand(0, 7) }); }
     }
     function resize() {
       var r = host.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
