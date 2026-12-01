@@ -34,9 +34,11 @@
   + 'dialog.kp{--kp-bg:var(--bg,var(--paper,#fff));--kp-ink:var(--ink,#2f3a5c);--kp-soft:var(--soft,var(--muted,#6c7896));--kp-line:var(--line,rgba(40,50,90,.16));'
   +   'box-sizing:border-box;width:min(460px,calc(100vw - 20px));max-width:none;max-height:calc(100vh - 20px);max-height:calc(100svh - 20px);margin:auto;padding:0;border:0;border-radius:22px;'
   +   'background:var(--kp-bg);color:var(--kp-ink);overflow:hidden;isolation:isolate;box-shadow:0 30px 80px -24px rgba(' + H.glow + ',.6);'
-  +   'font:300 15px/1.6 ' + sans + ';letter-spacing:.01em;text-align:left;-webkit-font-smoothing:antialiased}'
-  + 'dialog.kp[open]{display:flex;flex-direction:column;animation:kpIn .34s cubic-bezier(.2,.7,.2,1) both}'
-  + 'dialog.kp.kp-closing{animation:kpOut .18s ease both}'
+  +   'font:300 15px/1.6 ' + sans + ';letter-spacing:.01em;text-align:left;-webkit-font-smoothing:antialiased;'
+  +   'opacity:0;filter:blur(2px);transform:scale(.95) translateY(8px);transition:opacity .22s cubic-bezier(.23,1,.32,1),transform .22s cubic-bezier(.23,1,.32,1),filter .22s cubic-bezier(.23,1,.32,1)}'
+  + 'dialog.kp[open]{display:flex;flex-direction:column}'
+  + 'dialog.kp.kp-open{opacity:1;filter:none;transform:none}'
+  + 'dialog.kp.kp-closing{opacity:0;filter:blur(2px);transform:scale(.95) translateY(6px)}'
   + 'dialog.kp *,dialog.kp *::before,dialog.kp *::after{box-sizing:border-box}'
   /* a hairline of light around the edge, and one soft pool behind the title */
   + 'dialog.kp::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1px;pointer-events:none;'
@@ -47,10 +49,10 @@
   +   'background:radial-gradient(50% 50% at 50% 50%,rgba(' + H.glow + ',.55),transparent 70%);filter:blur(24px)}'
   + dark('dialog.kp::after') + '{opacity:.45}'
   + dark('dialog.kp') + '{box-shadow:0 30px 90px -20px rgba(0,0,0,.7),0 0 60px -30px rgba(' + H.glow + ',.6)}'
-  + 'dialog.kp::backdrop{background:rgba(' + H.veil + ',.26);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}'
+  + 'dialog.kp::backdrop{background:rgba(' + H.veil + ',.26);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;transition:opacity .22s cubic-bezier(.23,1,.32,1)}'
+  + 'dialog.kp.kp-open::backdrop{opacity:1}'
+  + 'dialog.kp.kp-closing::backdrop{opacity:0}'
   + dark('dialog.kp::backdrop') + '{background:rgba(0,2,12,.6)}'
-  + '@keyframes kpIn{from{opacity:0;transform:translateY(12px)}}'
-  + '@keyframes kpOut{to{opacity:0;transform:translateY(8px)}}'
   /* title */
   + '.kp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 16px}'
   + '.kp-label{display:block;font:300 11px/1.4 ' + sans + ';letter-spacing:.34em;text-transform:uppercase;color:var(--kp-soft)}'
@@ -58,9 +60,10 @@
   + (d.head ? '.kp-head h2{font:200 28px/1.15 ' + d.head + ';letter-spacing:-.03em}.kp-head h2 em{font:italic 300 1em/1 ' + serif + '}' : '.kp-head h2 em{font-style:italic}')
   + (d.em === 'iri' ? '.kp-head h2 em{background:var(--iri);-webkit-background-clip:text;background-clip:text;color:transparent}' : '')
   + '.kp-head p{margin:0;max-width:28em;font-size:15px;color:var(--kp-soft)}'
-  + '.kp-x{flex:none;width:38px;height:38px;margin:0;padding:0;border-radius:50%;border:1px solid var(--kp-line);background:none;color:var(--kp-ink);display:grid;place-items:center;cursor:pointer;transition:border-color .3s,box-shadow .3s}'
+  + '.kp-x{flex:none;width:38px;height:38px;margin:0;padding:0;border-radius:50%;border:1px solid var(--kp-line);background:none;color:var(--kp-ink);display:grid;place-items:center;cursor:pointer;transition:border-color .15s cubic-bezier(.23,1,.32,1),background-color .15s cubic-bezier(.23,1,.32,1),box-shadow .15s cubic-bezier(.23,1,.32,1),transform .14s cubic-bezier(.23,1,.32,1)}'
   + '.kp-x svg{fill:none;stroke:currentColor;stroke-width:1.1}'
-  + '.kp-x:hover,.kp-x:focus-visible{border-color:' + H.c + ';box-shadow:0 0 14px -4px rgba(' + H.glow + ',.9)}'
+  + '.kp-x:focus-visible{border-color:' + H.c + ';box-shadow:0 0 14px -4px rgba(' + H.glow + ',.9)}'
+  + '.kp-x:active{transform:scale(.97)}'
   + 'dialog.kp :focus-visible{outline:1px solid currentColor;outline-offset:4px}'
   /* Ko-fi's own panel, on the light grey it is designed for */
   + '.kp-frame{position:relative;flex:1 1 auto;min-height:380px;overflow:auto;-webkit-overflow-scrolling:touch;margin:0 14px;border-radius:14px;background:#f9f9f9}'
@@ -73,14 +76,14 @@
   + '.kp-out{align-self:center;position:relative;display:inline-flex;align-items:center;gap:10px;margin:14px 0 18px;padding:10px 0 9px;'
   +   'font:300 11px/1 ' + sans + ';letter-spacing:.3em;text-transform:uppercase;color:var(--kp-ink);text-decoration:none}'
   + '.kp-out::after,.kp-out::before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--kp-line)}'
-  + '.kp-out::before{z-index:1;background:linear-gradient(90deg,' + H.a + ',' + H.b + ',' + H.c + ');transform:scaleX(0);transform-origin:left;transition:transform .7s cubic-bezier(.2,.7,.2,1)}'
-  + '.kp-out:hover::before,.kp-out:focus-visible::before{transform:scaleX(1)}'
-  + '.kp-out svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1;transition:transform .45s cubic-bezier(.2,.7,.2,1)}'
-  + '.kp-out:hover svg{transform:translate(2px,-2px)}'
+  + '.kp-out::before{z-index:1;background:linear-gradient(90deg,' + H.a + ',' + H.b + ',' + H.c + ');transform:scaleX(0);transform-origin:left;transition:transform .22s cubic-bezier(.23,1,.32,1)}'
+  + '.kp-out:focus-visible::before{transform:scaleX(1)}'
+  + '.kp-out svg{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:1;transition:transform .2s cubic-bezier(.23,1,.32,1)}'
+  + '@media (hover:hover) and (pointer:fine){.kp-x:hover{border-color:' + H.c + ';background:color-mix(in srgb,var(--kp-ink) 5%,transparent);box-shadow:0 0 14px -4px rgba(' + H.glow + ',.9)}.kp-out:hover::before{transform:scaleX(1)}.kp-out:hover svg{transform:translate(2px,-2px)}}'
   + '@media (max-width:520px){dialog.kp{width:calc(100vw - 12px);max-height:calc(100vh - 12px);max-height:calc(100svh - 12px);border-radius:18px}'
   +   '.kp-head{padding:20px 18px 12px}.kp-head h2{font-size:28px}.kp-frame{margin:0 8px}}'
-  + '@media (prefers-reduced-motion:reduce){dialog.kp[open],dialog.kp.kp-closing{animation:none}}'
-  + 'html.calm dialog.kp[open],html.calm dialog.kp.kp-closing,html.rm dialog.kp[open],html.rm dialog.kp.kp-closing{animation:none}';
+  + '@media (prefers-reduced-motion:reduce){dialog.kp,dialog.kp.kp-closing{transform:none;filter:none;transition:opacity .16s ease-out}.kp-x,.kp-out::before,.kp-out svg{transition:none}.kp-x:active{transform:none}}'
+  + 'html.calm dialog.kp,html.calm dialog.kp.kp-closing,html.rm dialog.kp,html.rm dialog.kp.kp-closing{transform:none;filter:none;transition:opacity .16s ease-out}';
 
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -103,7 +106,7 @@
   document.body.appendChild(dlg);
 
   var root = document.documentElement, box = dlg.querySelector('.kp-frame'), x = dlg.querySelector('.kp-x');
-  var opener = null, framed = false, loaded = false, timer = 0, closing = false, saved = null;
+  var opener = null, framed = false, loaded = false, timer = 0, closeTimer = 0, closing = false, saved = null;
   function calm() {
     return root.classList.contains('calm') || root.classList.contains('rm') ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -119,8 +122,11 @@
     saved = { o: root.style.overflow, p: root.style.paddingRight };
     var gap = window.innerWidth - root.clientWidth; // the page keeps its place when its scrollbar goes
     root.style.overflow = 'hidden'; if (gap > 0) root.style.paddingRight = gap + 'px';
-    closing = false; dlg.classList.remove('kp-closing');
+    clearTimeout(closeTimer);
+    closing = false; dlg.classList.remove('kp-closing', 'kp-open');
     dlg.showModal();
+    if (calm()) dlg.classList.add('kp-open');
+    else requestAnimationFrame(function () { dlg.classList.add('kp-open'); });
     if (!framed) {
       framed = true;
       var f = document.createElement('iframe');
@@ -136,12 +142,14 @@
   }
   function close() {
     if (!dlg.open || closing) return;
-    closing = true; dlg.classList.add('kp-closing');
-    setTimeout(function () { if (dlg.open) dlg.close(); }, calm() ? 0 : 180);
+    closing = true; dlg.classList.remove('kp-open'); dlg.classList.add('kp-closing');
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () { if (dlg.open) dlg.close(); }, calm() ? 0 : 220);
   }
   // Tidy up however the dialog closed (button, backdrop, Escape, or the browser closing it on a second Escape).
   dlg.addEventListener('close', function () {
-    closing = false; dlg.classList.remove('kp-closing');
+    clearTimeout(closeTimer);
+    closing = false; dlg.classList.remove('kp-closing', 'kp-open');
     if (saved) { root.style.overflow = saved.o; root.style.paddingRight = saved.p; saved = null; }
     document.dispatchEvent(new CustomEvent('kofipanel', { detail: { open: false } }));
     if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });

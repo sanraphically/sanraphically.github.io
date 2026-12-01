@@ -1,14 +1,14 @@
 /* Sky scenes: light painted from its real optics, in two layers.
    Underneath, WebGL for what is truly soft: air, glow, fluid, the sheets of an aurora.
    On top, a vector layer at the screen's full resolution for everything that has an edge:
-   stars, hairlines, wings, shooting stars. Nothing with an edge is ever stretched or blurred.
+   stars, gleaming contour hairlines, celestial arcs, wings, shooting stars. Nothing with an edge is ever stretched or blurred.
 
-   One palette throughout: FFADD3, FCF6BD, D0F4DE, A9DEF9, E4C1F9.
+   One palette throughout: FFADD3, FCF6BD, D0F4DE, A9DEF9, E4C1F9, harmonized with starlight pearl and celestial ice.
 
-   dawn    a pastel aurora on white: one ribbon of light folding back on itself
+   dawn    a pastel pearl aurora on luminous air: three folded ribbons with braided gleaming line work & celestial arcs
    edge    the limb of a world: marbled fluid under differential rotation, a hot rim, dipole field loops
    bow     Descartes' rainbow: red outside, violet inside, secondary bow reversed, Alexander's dark band
-   aurora  a real curtain: rays rise along the field from one folded lower edge */
+   aurora  a silk celestial curtain: three layered folds rising along the field with gleaming contour filigree, planetary arcs & diagonal star-streaks */
 (function () {
   'use strict';
   var TAU = Math.PI * 2;
@@ -26,6 +26,7 @@
     'float sq(float x){return x*x;}float q4(float x){x*=x;return x*x;}',
     'vec3 spectrum(float w){return vec3(exp(-sq((w-.74)/.2))+.3*exp(-sq((w-.05)/.08)),exp(-sq((w-.47)/.17)),exp(-sq((w-.2)/.14)));}',
     'vec3 pal(float x){x=fract(x);vec3 c=vec3(1.,.678,.827);c=mix(c,vec3(.988,.965,.741),smoothstep(0.,.2,x));c=mix(c,vec3(.816,.957,.871),smoothstep(.2,.4,x));c=mix(c,vec3(.663,.871,.976),smoothstep(.4,.6,x));c=mix(c,vec3(.894,.757,.976),smoothstep(.6,.8,x));c=mix(c,vec3(1.,.678,.827),smoothstep(.8,1.,x));return c;}',
+    'vec3 auroraPal(float x){x=fract(x);vec3 c=vec3(.60,.89,1.);c=mix(c,vec3(.68,.98,.92),smoothstep(0.,.22,x));c=mix(c,vec3(.78,.76,1.),smoothstep(.22,.48,x));c=mix(c,vec3(.96,.78,.95),smoothstep(.48,.70,x));c=mix(c,vec3(1.,.94,.82),smoothstep(.70,.85,x));c=mix(c,vec3(.60,.89,1.),smoothstep(.85,1.,x));return c;}',
     'vec4 done(vec3 c,float a){c+=(h21(gl_FragCoord.xy+fract(T)*97.)-.5)/170.;return vec4(clamp(c,0.,1.)*a,a);}'
   ].join('\n');
 
@@ -76,79 +77,157 @@
     'sky=mix(sky,cc,m);}float e=smoothstep(1.,.74,uv.y);gl_FragColor=done(sky,e);}'
   ].join('\n');
 
+  /* Ethereal pale ice-blue & champagne-pearl atmospheric veil behind the Day aurora */
+  var DAWN_SKY = HEAD + [
+    'void main(){float A=R.x/R.y;vec2 uv=gl_FragCoord.xy/R,p=vec2((uv.x-.5)*A,uv.y);',
+    'float h=fb3(p*1.6+vec2(T*.008,-T*.005));',
+    'vec3 col=mix(vec3(.92,.96,1.),vec3(.995,.972,.94),smoothstep(.15,.85,uv.x*.65+uv.y*.35));',
+    'col=mix(col,vec3(.94,.92,1.),smoothstep(.3,.78,h)*.52);',
+    /* subtle champagne horizon radiance and pointer sheen */
+    'float dM=length((uv-M)*vec2(A,1.));col+=vec3(.03,.024,.04)*exp(-dM*dM*5.5);',
+    'float vMask=smoothstep(0.,.18,uv.y)*smoothstep(1.,.80,uv.y);',
+    'float alpha=vMask*(.32+.16*smoothstep(.2,.8,h));',
+    'gl_FragColor=done(col,alpha);}'
+  ].join('\n');
+
+  /* Celestial sapphire-indigo & opalescent twilight veil behind the Night aurora */
   var AURORA = HEAD + [
     'void main(){float A=R.x/R.y;vec2 uv=gl_FragCoord.xy/R,p=vec2((uv.x-.5)*A,uv.y);',
-    /* twilight: lavender at the horizon, slate blue, navy overhead, a blush haze drifting low */
-    'vec3 c=mix(vec3(.30,.26,.52),vec3(.12,.15,.40),smoothstep(0.,.5,uv.y));c=mix(c,vec3(.035,.05,.17),smoothstep(.45,1.,uv.y));',
-    'float h=fb3(p*2.1+vec2(T*.012,-T*.006));c+=vec3(.11,.06,.12)*smoothstep(.35,.8,h)*smoothstep(0.,.6,1.-uv.y);',
+    'vec3 c=mix(vec3(.20,.30,.58),vec3(.075,.15,.40),smoothstep(0.,.52,uv.y));',
+    'c=mix(c,vec3(.032,.052,.175),smoothstep(.46,1.,uv.y));',
+    /* drifting atmospheric silk glow */
+    'float h=fb3(p*1.9+vec2(T*.011,-T*.005));',
+    'float h2=fb3(p*3.1-vec2(T*.008,T*.007));',
+    'c+=vec3(.07,.12,.22)*smoothstep(.34,.82,h)*smoothstep(0.,.85,1.-uv.y);',
+    'c+=vec3(.11,.08,.18)*smoothstep(.4,.84,h2)*smoothstep(.08,.65,1.-uv.y);',
+    'float dM=length((uv-M)*vec2(A,1.));c+=vec3(.06,.09,.16)*exp(-dM*dM*4.2)*(.45+P*.6);',
     'float e=smoothstep(1.,.74,uv.y);gl_FragColor=done(c,e);}'
   ].join('\n');
 
-  /* one sheet of the ribbon. uv.x runs along the lower edge, uv.y rises from it along the field */
+  /* One silk sheet of the aurora ribbon.
+     uv.x (s) runs along the lower edge, uv.y (v) rises along the magnetic field,
+     fl carries the fold-tangency intensity so curving turns self-illuminate like folded organza. */
   var RIBBON = HEAD + [
-    'varying vec2 uv;uniform float N,I;',
+    'varying vec2 uv;varying float fl;uniform float N,I;',
     'void main(){float s=uv.x,v=clamp(uv.y,0.,1.);',
-    /* rays: fine ones riding on broad ones, and they stay straight because they are functions of s alone */
-    'float r1=n2(vec2(s*(210.+I*40.)+I*13.,T*.1+I)),r2=n2(vec2(s*52.-T*.04,I*3.+v*.5));float ray=r1*r1+r2*.72;',
-    'float ends=smoothstep(0.,.05,s)*smoothstep(1.,.95,s)*smoothstep(1.,.45,v);vec3 c=pal(s*.9+I*.31+.03*sin(T*.1));',
-    'if(N>.5){c=mix(c,clamp(vec3(1.)-(vec3(1.)-c)*2.3,0.,1.),.62);float a=(exp(-v*2.8)*.66+sq(1.-v)*.22)*(.12+ray*.82)*ends;',
-    /* white-mint along the lower border, mauve as it fades upward */
-    'c=mix(c,vec3(.92,1.,.98),exp(-v*30.)*.7);c=mix(c,vec3(.86,.72,1.),smoothstep(.45,1.,v)*.5);',
-    'float e=smoothstep(1.,.74,gl_FragCoord.y/R.y);gl_FragColor=vec4(c*a*e,a*e*.5);}',
-    'else{float a=(exp(-v*2.3)*.8+sq(1.-v)*.3)*(.55+ray*.64)*ends;c=mix(c,vec3(1.),pow(r1,6.)*.75);a=clamp(a,0.,.95);gl_FragColor=vec4(c*a,a);}}'
+    'float rFine=n2(vec2(s*(320.+I*52.)+I*17.,T*.13+I*2.1));',
+    'float rMid=n2(vec2(s*(88.+I*14.)-T*.048,I*3.4+v*.42));',
+    'float rBroad=n2(vec2(s*24.+T*.022,I*1.7+v*.22));',
+    'float silk=pow(rFine,2.1)*.82+pow(rMid,1.45)*.66+rBroad*.38;',
+    'float ends=smoothstep(0.,.06,s)*smoothstep(1.,.94,s)*smoothstep(1.,.32,v);',
+    'float crease=.55+.85*fl;',
+    'float dM=length((gl_FragCoord.xy/R-M)*vec2(R.x/R.y,1.));',
+    'float touch=exp(-dM*dM*6.5)*(.28+P*.45);',
+    'if(N>.5){',
+      'vec3 c=auroraPal(s*.88+I*.27+.025*sin(T*.09+I));',
+      'c=mix(c,vec3(.88,.97,1.),smoothstep(.25,.95,rFine)*(.34+fl*.25));',
+      'float a=(exp(-v*2.55)*.62+sq(1.-v)*.24)*(.14+silk*.78)*ends*crease;',
+      /* luminous pearl-cyan hem transitioning into airy ice-violet above */
+      'c=mix(c,vec3(.96,1.,.99),exp(-v*34.)*(.78+fl*.22));',
+      'c=mix(c,vec3(.74,.86,1.),smoothstep(.16,.55,v)*.28);',
+      'c=mix(c,vec3(.80,.74,1.),smoothstep(.48,1.,v)*.48);',
+      'c+=vec3(.18,.22,.28)*(pow(rFine,5.5)*.65+touch*.4)*exp(-v*2.4);',
+      'float e=smoothstep(1.,.74,gl_FragCoord.y/R.y);',
+      'a=clamp(a*(1.+touch*.35),0.,.95);',
+      'gl_FragColor=vec4(c*a*e,a*e*.48);',
+    '}else{',
+      'vec3 c=pal(s*.85+I*.29+.025*sin(T*.08));',
+      'c=mix(c,vec3(.86,.93,1.),.22+smoothstep(.5,1.,v)*.2);',
+      'c=mix(c,vec3(1.,.99,.97),pow(rFine,4.2)*.68+exp(-v*26.)*.52+fl*.28);',
+      'float a=(exp(-v*2.25)*.72+sq(1.-v)*.26)*(.46+silk*.58)*ends*(.72+.45*fl);',
+      'a=clamp(a*(1.+touch*.25),0.,.90);',
+      'float e=smoothstep(0.,.14,gl_FragCoord.y/R.y)*smoothstep(1.,.82,gl_FragCoord.y/R.y);',
+      'gl_FragColor=vec4(c*a*e,a*e);',
+    '}',
+    '}'
   ].join('\n');
 
-  /* Lower edges as hand-placed points [x, y] in the frame, running right to left so that the folds fall where they should */
+  /* Lower edges as hand-placed points [x, y] in the frame, running right to left so that the folds fall with sculptural poise.
+     Three curtains per scene: distant atmospheric veil, sweeping mid-ribbon, and hero foreground drapery. */
   var FOLDS = {
     dawn: {
-      wide: [[[.72, .10], [.5, .15], [.34, .2], [.24, .3], [.36, .37], [.22, .41], [.04, .39], [-.14, .34]],
-        [[1.12, .22], [.88, .31], [.68, .37], [.59, .47], [.71, .54], [.745, .565], [.61, .6], [.41, .635], [.30, .73], [.42, .825], [.45, .85], [.3, .885], [.1, .85], [-.14, .77]]],
-      tall: [[[1.15, .10], [.62, .13], [.3, .17], [-.2, .15]],
-        [[1.26, .2], [.84, .27], [.52, .32], [.36, .41], [.62, .49], [.76, .52], [.5, .57], [.24, .64], [.18, .73], [.5, .81], [.62, .84], [.26, .875], [-.2, .85]]]
+      wide: [
+        [[.92, .11], [.66, .16], [.44, .18], [.28, .25], [.12, .22], [-.14, .17]],
+        [[1.04, .18], [.74, .24], [.52, .28], [.37, .37], [.49, .43], [.32, .47], [.10, .44], [-.14, .37]],
+        [[1.14, .24], [.90, .33], [.70, .38], [.58, .48], [.71, .55], [.74, .58], [.59, .62], [.40, .65], [.29, .74], [.41, .825], [.44, .85], [.28, .88], [.08, .84], [-.14, .76]]
+      ],
+      tall: [
+        [[1.15, .09], [.68, .13], [.32, .15], [-.20, .13]],
+        [[1.22, .16], [.78, .22], [.44, .27], [.28, .35], [.52, .41], [.22, .46], [-.20, .41]],
+        [[1.26, .23], [.84, .30], [.52, .35], [.35, .44], [.62, .52], [.75, .55], [.49, .60], [.23, .67], [.18, .75], [.49, .82], [.60, .85], [.25, .88], [-.20, .84]]
+      ]
     },
     aurora: {
-      wide: [[[.8, .1], [.56, .16], [.37, .2], [.27, .32], [.4, .39], [.27, .43], [.08, .41], [-.14, .35]],
-        [[1.14, .3], [.9, .37], [.7, .43], [.61, .54], [.73, .6], [.775, .63], [.62, .67], [.44, .69], [.34, .76], [.45, .825], [.48, .84], [.33, .85], [.12, .82], [-.14, .74]]],
-      tall: [[[1.2, .12], [.62, .16], [.28, .2], [-.25, .18]],
-        [[1.3, .26], [.84, .34], [.52, .4], [.36, .5], [.64, .58], [.78, .61], [.5, .66], [.24, .71], [.18, .78], [.52, .83], [.62, .85], [.26, .87], [-.2, .82]]]
+      wide: [
+        [[.96, .12], [.68, .17], [.46, .20], [.30, .27], [.12, .24], [-.14, .19]],
+        [[1.05, .21], [.76, .27], [.54, .31], [.39, .41], [.52, .47], [.35, .51], [.12, .47], [-.14, .40]],
+        [[1.16, .31], [.91, .38], [.71, .44], [.60, .55], [.73, .61], [.77, .64], [.61, .68], [.43, .70], [.33, .77], [.45, .83], [.48, .85], [.32, .86], [.11, .82], [-.14, .74]]
+      ],
+      tall: [
+        [[1.18, .10], [.66, .14], [.30, .17], [-.22, .15]],
+        [[1.24, .19], [.78, .25], [.44, .31], [.28, .40], [.54, .46], [.24, .51], [-.22, .46]],
+        [[1.30, .28], [.84, .36], [.52, .42], [.35, .52], [.64, .59], [.77, .62], [.49, .67], [.23, .72], [.18, .79], [.51, .84], [.61, .86], [.25, .88], [-.20, .82]]
+      ]
     }
   };
   function sway(x) { return Math.sin(x) * .5 + Math.sin(x * 2.3 + 1.1) * .3 + Math.sin(x * 5.1 + 2.7) * .2; }
-  /* a smooth curve through the points, moving slowly, with a small wave running along it */
-  function ribbonPath(src, t, W, H, id) {
-    var P = src.map(function (q, i) { return [q[0] + .012 * Math.sin(t * .21 + i * 1.7 + id), q[1] + .012 * Math.cos(t * .17 + i * 2.3 + id)]; });
-    var out = [], SUB = 16, i, k;
+
+  /* A smooth curve through the control points, moving slowly, with a silk ripple & gentle pointer bend */
+  function ribbonPath(src, t, W, H, id, hand) {
+    var P = src.map(function (q, i) {
+      return [
+        q[0] + .011 * Math.sin(t * .19 + i * 1.65 + id),
+        q[1] + .011 * Math.cos(t * .16 + i * 2.25 + id)
+      ];
+    });
+    var out = [], SUB = 14, i, k;
     for (i = 0; i < P.length - 1; i++) {
       var a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
       for (k = 0; k < SUB; k++) {
         var u = k / SUB, u2 = u * u, u3 = u2 * u;
-        out.push([.5 * (2 * b[0] + (c[0] - a[0]) * u + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * u2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * u3) * W,
-          .5 * (2 * b[1] + (c[1] - a[1]) * u + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * u2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * u3) * H]);
+        out.push([
+          .5 * (2 * b[0] + (c[0] - a[0]) * u + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * u2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * u3) * W,
+          .5 * (2 * b[1] + (c[1] - a[1]) * u + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * u2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * u3) * H
+        ]);
       }
     }
     out.push([P[P.length - 1][0] * W, P[P.length - 1][1] * H]);
     var L = [0], n = out.length;
     for (i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
-    var total = L[n - 1] || 1, res = [];
+    var total = L[n - 1] || 1, res = [], sc = Math.min(W, H) / 620;
+    var hasHand = hand && (t - hand.t < 2.2) && hand.x > -500;
+    var handFade = hasHand ? Math.max(0, 1 - (t - hand.t) / 2.2) : 0;
+    var bendR = Math.min(W, H) * .28;
     for (i = 0; i < n; i++) {
-      var A = out[Math.max(0, i - 1)], B = out[Math.min(n - 1, i + 1)], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, s = L[i] / total, w = Math.sin(s * 34 - t * 1.05 + id) * 1.6 * Math.min(W, H) / 620;
-      res.push({ x: out[i][0] - dy / l * w, y: out[i][1] + dx / l * w, s: s, tx: dx / l });
+      var A = out[Math.max(0, i - 1)], B = out[Math.min(n - 1, i + 1)];
+      var dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1;
+      var tx = dx / l, ty = dy / l, nx = -ty, ny = tx;
+      var s = L[i] / total;
+      var w = (Math.sin(s * 30 - t * .95 + id * 1.4) * 1.65 + Math.sin(s * 14 + t * .42 + id) * .85) * sc;
+      var px = out[i][0] + nx * w, py = out[i][1] + ny * w;
+      if (handFade > 0) {
+        var hx = px - hand.x, hy = py - hand.y, hd = Math.hypot(hx, hy);
+        if (hd < bendR && hd > 1) {
+          var fall = Math.pow(1 - hd / bendR, 2) * handFade * 14 * sc;
+          px += (hx / hd) * fall * .55;
+          py += (hy / hd) * fall;
+        }
+      }
+      var fold = Math.pow(Math.max(0, 1 - Math.abs(tx)), 1.35);
+      res.push({ x: px, y: py, s: s, tx: tx, ty: ty, nx: nx, ny: ny, fold: fold });
     }
     return res;
   }
 
   /* ---- Marks with an edge. All vector, all drawn at device resolution ---- */
-  /* a four-point star with needle arms: a superellipse, so the arms taper like light, not like a kite */
   function starPath(e) { var P = new Path2D(); for (var i = 0; i <= 96; i++) { var a = i / 96 * TAU, c = Math.cos(a), s = Math.sin(a), x = Math.pow(Math.abs(c), e) * (c < 0 ? -1 : 1), y = Math.pow(Math.abs(s), e) * (s < 0 ? -1 : 1); i ? P.lineTo(x, y) : P.moveTo(x, y); } P.closePath(); return P; }
   var NEEDLE = starPath(7), STAR = starPath(4.6);
   function sparkle(g, x, y, R, ratio, fill, alpha, rot) {
     g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(R * (ratio || .66), R);
-    g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = fill || '#fff'; g.fill(R > 26 ? NEEDLE : STAR);
+    g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = fill || '#fff'; g.fill(R > 24 ? NEEDLE : STAR);
     g.restore();
   }
-  /* eight rays: a long cross with a short one laid across it */
   function burst8(g, x, y, R, fill, alpha, rot) { sparkle(g, x, y, R, .86, fill, alpha, rot); sparkle(g, x, y, R * .44, .9, fill, alpha, (rot || 0) + Math.PI / 4); }
-  /* the soft five-point star: rounded at every corner, clean at the edge, its colour in a separate pool of light */
   var PUFF = (function () {
     var P = new Path2D(), p = [], i;
     for (i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .5 : 1; p.push([Math.cos(a) * r, Math.sin(a) * r]); }
@@ -162,10 +241,9 @@
     var f = g.createRadialGradient(0, 0, .1, 0, 0, 1); f.addColorStop(0, '#fff'); f.addColorStop(.42, '#fff'); f.addColorStop(1, tint);
     g.fillStyle = f; g.fill(PUFF); g.restore();
   }
-  /* a shooting star: one tapered sliver, bright at the head, nothing blurred */
   function streak(g, hx, hy, tx, ty, w, head, tail, alpha) {
     var dx = tx - hx, dy = ty - hy, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w, ny = dx / l * w;
-    var gr = g.createLinearGradient(hx, hy, tx, ty); gr.addColorStop(0, head); gr.addColorStop(.3, tail); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    var gr = g.createLinearGradient(hx, hy, tx, ty); gr.addColorStop(0, head); gr.addColorStop(.32, tail); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.fillStyle = gr; g.beginPath(); g.moveTo(hx + nx, hy + ny); g.lineTo(tx, ty); g.lineTo(hx - nx, hy - ny); g.closePath(); g.fill(); g.restore();
   }
 
@@ -202,7 +280,6 @@
       };
       return (cache[theme] = { I: I, fFill: mk(5, -9, 120), hFill: mk(5, -3, 92), fEdge: edge(5, -105, 108, -5), hEdge: edge(4, -5, 75, 74) });
     }
-    /* fore / hind: fold of each wing pair in radians. yaw: turn around the body. Vector every frame, so it is sharp at any size */
     function draw(g, size, fore, hind, yaw, theme) {
       var u = size / 200, st = style(g, theme), I = st.I, hair = .7 / u, fine = .48 / u;
       g.save(); g.scale(u, u); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -222,8 +299,15 @@
     return { draw: draw };
   })();
 
-  /* A soft pool of light for behind a wing: separate from its edge, so the edge stays clean */
-  function pool(g, x, y, r, c, a) { var p = g.createRadialGradient(x, y, 0, x, y, r); p.addColorStop(0, 'rgba(' + c + ',' + a + ')'); p.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = p; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  function pool(g, x, y, r, c, a) {
+    if (!(r > .5) || !(a > 0)) return;
+    var p = g.createRadialGradient(x, y, 0, x, y, r);
+    p.addColorStop(0, 'rgba(' + c + ',' + a + ')');
+    p.addColorStop(.28, 'rgba(' + c + ',' + (a * .54).toFixed(4) + ')');
+    p.addColorStop(.62, 'rgba(' + c + ',' + (a * .14).toFixed(4) + ')');
+    p.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = p; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
 
   /* ---- Mounting a scene into a section ---- */
   function mount(host, opt) {
@@ -235,18 +319,25 @@
     var g2 = ink.getContext('2d'), programs = {}, active = null;
     var W = 0, H = 0, D = 1, quality = 1, slow = 0, beats = 0, seen = false, raf = 0, t0 = performance.now(), last = 0;
     var geom = { A: 1, RP: 1.3, C: [0, 0], S: [0, 0] }, M = [.5, .5], Mt = [.5, .5], P = 0;
-    var stars = null, spark = [], flies = [], shots = [], shotAt = 3, marks = [], bursts = [], moon = null, ribbons = [], beads = [], puffs = [], dots = [];
+    var stars = null, spark = [], flies = [], shots = [], shotAt = 3, diagShots = [], diagAt = 0.6;
+    var marks = [], bursts = [], moon = null, ribbons = [], beads = [], puffs = [], dots = [];
+    var gleams = [], strands = [], arcs = [];
 
     function current() { var m = theme(); return opt.kind === 'edge' ? (m === 'dark' ? 'edge' : 'dawn') : (m === 'dark' ? 'aurora' : m === 'mono' ? 'mono' : 'bow'); }
     function program(key) {
       if (!gl) return null;
       if (programs[key]) return programs[key];
-      var src = { edge: EDGE, bow: BOW, aurora: AURORA, ribbon: RIBBON }[key]; if (!src) return null;
+      var src = { edge: EDGE, bow: BOW, aurora: AURORA, dawnSky: DAWN_SKY, ribbon: RIBBON }[key]; if (!src) return null;
       var mk = function (t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { if (window.console) console.warn(gl.getShaderInfoLog(o)); return null; } return o; };
-      var vs = key === 'ribbon' ? 'attribute vec4 a;varying vec2 uv;void main(){uv=a.zw;gl_Position=vec4(a.xy,0.,1.);}' : 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+      var vs = key === 'ribbon'
+        ? 'attribute vec4 a;attribute float b;varying vec2 uv;varying float fl;void main(){uv=a.zw;fl=b;gl_Position=vec4(a.xy,0.,1.);}'
+        : 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
       var v = mk(gl.VERTEX_SHADER, vs), f = mk(gl.FRAGMENT_SHADER, src);
       if (!v || !f) return null;
-      var p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+      var p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f);
+      gl.bindAttribLocation(p, 0, 'a');
+      if (key === 'ribbon') gl.bindAttribLocation(p, 1, 'b');
+      gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { if (window.console) console.warn(gl.getProgramInfoLog(p)); return null; }
       var U = {}; ['R', 'M', 'C', 'S', 'T', 'P', 'RP', 'N', 'I'].forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
       return (programs[key] = { p: p, U: U });
@@ -263,24 +354,60 @@
     function toY(y) { return (.5 - y) * H; }
     function limbY(px) { var x = px / H - geom.A / 2, dx = x - geom.C[0], s = geom.RP * geom.RP - dx * dx; return s > 0 ? toY(Math.sqrt(s) + geom.C[1]) : H; }
 
+    function seedCelestialArcs(dark, mob) {
+      arcs = [];
+      /* Two grand, tilted sweeping planetary ring arcs with companion echo hairlines */
+      arcs.push({
+        cx: dark ? W * .22 : W * .18,
+        cy: dark ? H * 1.18 : H * 1.12,
+        rx: Math.max(W * .92, H * 1.05),
+        ry: Math.max(W * .42, H * .56),
+        rot: dark ? -.38 : -.34,
+        start: -2.42,
+        end: -.58,
+        gap: mob ? 6 : 9.5,
+        speed: .032,
+        phase: .18,
+        warm: true
+      });
+      arcs.push({
+        cx: dark ? W * .86 : W * .82,
+        cy: dark ? -H * .28 : -H * .24,
+        rx: Math.max(W * .88, H * .94),
+        ry: Math.max(W * .36, H * .48),
+        rot: dark ? .26 : .22,
+        start: .72,
+        end: 2.38,
+        gap: mob ? 5 : 7.5,
+        speed: -.024,
+        phase: .62,
+        warm: false
+      });
+    }
+
     function seed() {
       var key = current(), i, n, x, y, mob = W < 700;
       stars = document.createElement('canvas'); stars.width = W * D; stars.height = H * D; var s = stars.getContext('2d'); s.scale(D, D);
       spark = []; marks = []; moon = null; beads = []; puffs = []; dots = []; ribbons = [];
+      gleams = []; strands = []; arcs = []; diagShots = [];
       if (key === 'edge') {
         s.fillStyle = '#fff';
         for (i = 0, n = mob ? 150 : 340; i < n; i++) { x = rand(0, W); y = rand(0, limbY(x) - 8); if (y < H * .08) continue; s.globalAlpha = Math.min(1, rand(.25, 1) * (y / (H * .14))); s.beginPath(); s.arc(x, y, Math.random() < .08 ? rand(.9, 1.3) : rand(.3, .75), 0, TAU); s.fill(); }
         for (i = 0, n = mob ? 7 : 14; i < n; i++) { x = rand(.03, .97) * W; y = rand(H * .13, Math.max(H * .15, limbY(x) - 30)); spark.push({ x: x, y: y, R: rand(5, 15), r: .62, a: rand(.55, 1), f: rand(.3, 1), p: rand(0, 7) }); }
       } else if (key === 'dawn') {
-        for (i = 0; i < 3; i++) marks.push({ cx: rand(.36, .64), cy: rand(.38, .62), rx: rand(.46, .74), ry: rand(.16, .3), rot: rand(-.42, .42), v: rand(.02, .05) * (i % 2 ? 1 : -1), p: rand(0, 7), w: 0 });
+        for (i = 0; i < 2; i++) marks.push({ cx: rand(.38, .64), cy: rand(.40, .60), rx: rand(.52, .78), ry: rand(.16, .28), rot: rand(-.36, .36), v: rand(.018, .038) * (i % 2 ? 1 : -1), p: rand(0, 7), w: 0 });
+        seedCelestialArcs(false, mob);
         seedRibbonStars(key, mob);
       } else if (key === 'bow' || key === 'aurora' || key === 'mono') {
-        var dark = key === 'aurora', fg = key === 'mono' ? '#173451' : '#fff', topL = H * .08, botL = H * (dark ? .92 : .46);
+        var dark = key === 'aurora', fg = key === 'mono' ? '#173451' : '#fff', topL = H * .08, botL = H * (dark ? .94 : .46);
         s.fillStyle = fg;
-        for (i = 0, n = mob ? 90 : 220; i < n; i++) { x = rand(0, W); y = rand(topL, botL + (dark ? H * .1 : 0)); s.globalAlpha = Math.min(1, (y - topL) / (H * .12)) * rand(.35, .95); s.beginPath(); s.arc(x, y, Math.random() < .07 ? rand(.8, 1.15) : rand(.3, .7), 0, TAU); s.fill(); }
-        for (i = 0, n = mob ? 8 : 16; i < n; i++) spark.push({ x: rand(.03, .97) * W, y: rand(topL + 10, botL), R: rand(3.5, 9.5), r: .74, a: rand(.7, 1), f: rand(.3, 1.1), p: rand(0, 7) });
+        for (i = 0, n = mob ? 110 : 280; i < n; i++) { x = rand(0, W); y = rand(topL, botL + (dark ? H * .06 : 0)); s.globalAlpha = Math.min(1, (y - topL) / (H * .12)) * rand(.3, .95); s.beginPath(); s.arc(x, y, Math.random() < .09 ? rand(.85, 1.25) : rand(.28, .72), 0, TAU); s.fill(); }
+        for (i = 0, n = mob ? 10 : 20; i < n; i++) spark.push({ x: rand(.03, .97) * W, y: rand(topL + 10, botL), R: rand(4, 11.5), r: .72, a: rand(.65, 1), f: rand(.3, 1.1), p: rand(0, 7), chrome: dark && i < 5 });
         if (!dark) moon = { x: W * (mob ? .24 : .3), y: H * .22, r: mob ? 15 : 22 };
-        if (dark) seedRibbonStars(key, mob);
+        if (dark) {
+          seedCelestialArcs(true, mob);
+          seedRibbonStars(key, mob);
+        }
         if (key === 'bow') seedBowStars(mob);
       }
       if (opt.flies && (key === 'dawn' || key === 'edge') && !flies.length) {
@@ -290,16 +417,34 @@
     var TINTS = [['#FFADD3', '255,173,211'], ['#FCF6BD', '252,246,189'], ['#D0F4DE', '208,244,222'], ['#A9DEF9', '169,222,249'], ['#E4C1F9', '228,193,249']];
     function foldSet(key) { var f = FOLDS[key][W / H > .9 ? 'wide' : 'tall']; return f; }
     function seedRibbonStars(key, mob) {
-      var f = foldSet(key), main = ribbonPath(f[f.length - 1], 0, W, H, 1), i, n, p, dawn = key === 'dawn';
+      var f = foldSet(key), main = ribbonPath(f[f.length - 1], 0, W, H, f.length, null), i, n, p, dawn = key === 'dawn';
       beads = [];
-      for (i = 0, n = mob ? 34 : 70; i < n; i++) beads.push({ s: rand(.22, .82), v: rand(.003, .012) * (Math.random() < .5 ? 1 : -1), up: Math.pow(Math.random(), 2.2) * (mob ? 12 : 20), r: rand(.5, 1.5), f: rand(.6, 2), p: rand(0, 7) });
-      for (i = 0, n = mob ? 7 : 13; i < n; i++) {
-        p = main[Math.floor(rand(.14, .9) * main.length)];
-        spark.push({ x: p.x + rand(-26, 26), y: p.y - rand(14, H * (dawn ? .17 : .3)), R: i < 3 ? rand(20, mob ? 30 : 42) : rand(6, 15), r: .86, a: 1, f: rand(.3, .8), p: rand(0, 7), burst: true });
+      for (i = 0, n = mob ? 38 : 82; i < n; i++) {
+        beads.push({ s: rand(.12, .90), v: rand(.0025, .011) * (Math.random() < .5 ? 1 : -1), up: Math.pow(Math.random(), 2.2) * (mob ? 14 : 24), r: rand(.45, 1.45), f: rand(.6, 2.1), p: rand(0, 7) });
+      }
+      /* Travelling specular glint pulses running along the aurora contour lines */
+      gleams = [
+        { rb: f.length - 1, s0: .14, v: .042, len: .14, dir: 1, tint: dawn ? '#6eb6f0' : '#d6f5ff' },
+        { rb: f.length - 1, s0: .62, v: .034, len: .12, dir: -1, tint: dawn ? '#e8b4dc' : '#f2d9ff' },
+        { rb: f.length - 2, s0: .38, v: .028, len: .13, dir: 1, tint: dawn ? '#f2d094' : '#fff3d6' }
+      ];
+      /* Delicate suspended starlight strands (inspired by cascading fairy-stars) */
+      strands = [];
+      for (i = 0, n = mob ? 3 : 6; i < n; i++) {
+        var sx = W * (.1 + .8 * ((i + .35) / n)) + rand(-24, 24);
+        var sy = H * rand(.08, .22);
+        var slen = H * rand(.12, .25);
+        var nodes = [];
+        for (var j = 0; j < 3; j++) nodes.push({ u: .22 + j * .34 + rand(-.05, .05), r: rand(3.2, j === 1 ? 7.8 : 5.2), p: rand(0, 7), f: rand(.45, 1.1) });
+        strands.push({ x: sx, y: sy, len: slen, sway: rand(2, 5), p: rand(0, 7), nodes: nodes });
+      }
+      for (i = 0, n = mob ? 8 : 15; i < n; i++) {
+        p = main[Math.floor(rand(.12, .9) * main.length)];
+        spark.push({ x: p.x + rand(-30, 30), y: p.y - rand(12, H * (dawn ? .18 : .32)), R: i < 3 ? rand(18, mob ? 28 : 40) : rand(5.5, 14), r: .76, a: 1, f: rand(.3, .85), p: rand(0, 7), burst: i < 4, chrome: i < 5 });
       }
       if (dawn) {
-        for (i = 0, n = mob ? 20 : 44; i < n; i++) { p = main[Math.floor(rand(.1, .92) * main.length)]; var c = TINTS[i % 5]; dots.push({ x: p.x + rand(-60, 60), y: p.y + rand(-H * .2, H * .09), r: rand(.8, 2.6), c: i % 3 ? '#fff' : c[0], f: rand(.4, 1.2), p: rand(0, 7) }); }
-        for (i = 0, n = mob ? 4 : 8; i < n; i++) { p = main[Math.floor(rand(.42, .94) * main.length)]; var t2 = TINTS[i % 5]; puffs.push({ x: p.x + rand(-90, 90), y: p.y + rand(-70, 70), R: i < 2 ? rand(mob ? 19 : 26, mob ? 25 : 38) : rand(mob ? 10 : 13, mob ? 15 : 21), rot: rand(-.5, .5), tint: t2[0], glow: t2[1], f: rand(.25, .55), p: rand(0, 7) }); }
+        for (i = 0, n = mob ? 22 : 48; i < n; i++) { p = main[Math.floor(rand(.1, .92) * main.length)]; var c = TINTS[i % 5]; dots.push({ x: p.x + rand(-64, 64), y: p.y + rand(-H * .22, H * .09), r: rand(.75, 2.4), c: i % 3 ? '#fff' : c[0], f: rand(.4, 1.2), p: rand(0, 7) }); }
+        for (i = 0, n = mob ? 4 : 7; i < n; i++) { p = main[Math.floor(rand(.40, .94) * main.length)]; var t2 = TINTS[i % 5]; puffs.push({ x: p.x + rand(-90, 90), y: p.y + rand(-70, 70), R: i < 2 ? rand(mob ? 18 : 24, mob ? 24 : 34) : rand(mob ? 9 : 12, mob ? 14 : 19), rot: rand(-.5, .5), tint: t2[0], glow: t2[1], f: rand(.25, .55), p: rand(0, 7) }); }
       }
     }
     function bowGeom() { var A = W / H, sm = Math.max(0, Math.min(1, (A - .5) / 1.8)), e = sm * sm * (3 - 2 * sm), r0 = .6 + (1.5 - .6) * e; return { r0: r0, bw: r0 * .064 + .012, cy: .68 - r0, cx: .05 * A }; }
@@ -327,56 +472,351 @@
     }
     function fullscreen(key, t) {
       var pg = program(key); if (!pg) return;
-      gl.useProgram(pg.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); uniforms(pg, t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(pg.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.disableVertexAttribArray(1);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); uniforms(pg, t); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    /* each ribbon: the lower edge, and for every point of it the top of its ray */
+    /* Each ribbon: lower folded hem + rays rising smoothly along the field, with fold tangency stored per vertex */
     function drawRibbons(key, t) {
-      var pg = program('ribbon'), f = foldSet(key), night = key === 'aurora', Zx = W * .5, Zy = -H * 1.5; if (!pg) return;
-      ribbons = f.map(function (src, id) { return ribbonPath(src, t, W, H, id + 1); });
-      gl.useProgram(pg.p); uniforms(pg, t); gl.uniform1f(pg.U.N, night ? 1 : 0); gl.bindBuffer(gl.ARRAY_BUFFER, mesh); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-      gl.enable(gl.BLEND); if (night) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      var pg = program('ribbon'), f = foldSet(key), night = key === 'aurora', Zx = W * .5, Zy = -H * 1.45; if (!pg) return;
+      ribbons = f.map(function (src, id) { return ribbonPath(src, t, W, H, id + 1, hand); });
+      gl.useProgram(pg.p); uniforms(pg, t); gl.uniform1f(pg.U.N, night ? 1 : 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0);
+      gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16);
+      gl.enable(gl.BLEND);
+      if (night) gl.blendFunc(gl.ONE, gl.ONE);
+      else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       ribbons.forEach(function (rb, id) {
-        var A = new Float32Array(rb.length * 8), i = 0, run = 0, prev = null, grow = H * .2;
-        rb.forEach(function (q) {
-          /* where the sheet runs back on itself we see its underside: the rays there are short,
-             and they lengthen gradually as the sheet comes out of the fold */
-          var e = Math.max(0, Math.min(1, (-q.tx + .35) / .7)), front = e * e * (3 - 2 * e);
-          run = front < .15 ? 0 : run + (prev ? Math.hypot(q.x - prev.x, q.y - prev.y) : grow); prev = q;
-          var g2w = Math.min(1, run / grow); front *= g2w * g2w * (3 - 2 * g2w);
-          var h = (night ? H * (.1 + .62 * front) : H * (.075 + .3 * front)) * (.82 + .3 * sway(q.s * 9 + id * 2 + t * .12));
-          var dx = night ? Zx - q.x : 0, dy = night ? Zy - q.y : -1, l = Math.hypot(dx, dy) || 1, tx = q.x + dx / l * h, ty = q.y + dy / l * h;
-          A[i++] = q.x / W * 2 - 1; A[i++] = 1 - q.y / H * 2; A[i++] = q.s; A[i++] = 0;
-          A[i++] = tx / W * 2 - 1; A[i++] = 1 - ty / H * 2; A[i++] = q.s; A[i++] = 1;
+        var depthScale = id === 0 ? .58 : id === 1 ? .82 : 1;
+        var A = new Float32Array(rb.length * 10), i = 0, frontSmooth = .55;
+        rb.forEach(function (q, idx) {
+          var e = Math.max(0, Math.min(1, (-q.tx + .52) / 1.04)), targetFront = e * e * (3 - 2 * e);
+          frontSmooth = idx === 0 ? targetFront : frontSmooth + (targetFront - frontSmooth) * .16;
+          var h = (night ? H * (.16 + .54 * frontSmooth) : H * (.10 + .30 * frontSmooth)) * depthScale * (.82 + .28 * sway(q.s * 9 + id * 2.1 + t * .12));
+          var dx = night ? Zx - q.x : (W * .52 - q.x) * .22, dy = night ? Zy - q.y : -H * 1.2, l = Math.hypot(dx, dy) || 1;
+          var tx = q.x + dx / l * h, ty = q.y + dy / l * h;
+          var fl = Math.min(1, q.fold * (.55 + .45 * frontSmooth) * depthScale);
+          A[i++] = q.x / W * 2 - 1; A[i++] = 1 - q.y / H * 2; A[i++] = q.s; A[i++] = 0; A[i++] = fl;
+          A[i++] = tx / W * 2 - 1; A[i++] = 1 - ty / H * 2; A[i++] = q.s; A[i++] = 1; A[i++] = fl;
         });
-        gl.uniform1f(pg.U.I, id + (night ? 1 : 0)); gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, rb.length * 2);
+        gl.uniform1f(pg.U.I, id + (night ? 1.2 : .2));
+        gl.bufferData(gl.ARRAY_BUFFER, A, gl.DYNAMIC_DRAW);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, rb.length * 2);
       });
+      gl.disableVertexAttribArray(1);
       gl.disable(gl.BLEND);
     }
     function drawGL(t, key) {
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       if (key === 'aurora') { fullscreen('aurora', t); drawRibbons('aurora', t); }
-      else if (key === 'dawn') drawRibbons('dawn', t);
+      else if (key === 'dawn') { fullscreen('dawnSky', t); drawRibbons('dawn', t); }
       else fullscreen(key, t);
     }
-    function drawEdges(key, t) {
-      var dawn = key === 'dawn';
-      ribbons.forEach(function (rb, id) {
-        var P = new Path2D(); rb.forEach(function (q, i) { i ? P.lineTo(q.x, q.y) : P.moveTo(q.x, q.y); });
-        if (dawn) { var gr = g2.createLinearGradient(0, 0, W, H); ['#ff8fc4', '#efd76e', '#7fdcaa', '#6fc5f2', '#c295ee', '#ff8fc4'].forEach(function (c, i, l) { gr.addColorStop(i / (l.length - 1), c); }); g2.strokeStyle = gr; }
-        else g2.strokeStyle = '#fff';
-        g2.globalAlpha = dawn ? .85 : .82 - id * .05; g2.lineWidth = dawn ? .8 : .9; g2.lineJoin = 'round'; g2.stroke(P);
+
+    /* Worldly planetary / celestial ring arcs sweeping gracefully behind the aurora */
+    function drawCelestialArcs(dark, t) {
+      g2.save();
+      if (dark) g2.globalCompositeOperation = 'lighter';
+      arcs.forEach(function (a, idx) {
+        var drift = Math.sin(t * .09 + idx * 2.1) * .014;
+        var rot = a.rot + drift;
+        var gr = g2.createLinearGradient(0, 0, W, H);
+        if (dark) {
+          gr.addColorStop(0, 'rgba(169,222,249,0)');
+          gr.addColorStop(.28, a.warm ? 'rgba(255,242,216,.38)' : 'rgba(182,226,255,.36)');
+          gr.addColorStop(.52, 'rgba(255,255,255,.72)');
+          gr.addColorStop(.76, 'rgba(218,198,255,.34)');
+          gr.addColorStop(1, 'rgba(180,210,255,0)');
+        } else {
+          gr.addColorStop(0, 'rgba(128,166,232,0)');
+          gr.addColorStop(.26, a.warm ? 'rgba(222,188,136,.42)' : 'rgba(128,176,238,.44)');
+          gr.addColorStop(.52, 'rgba(255,255,255,.92)');
+          gr.addColorStop(.74, 'rgba(184,158,236,.42)');
+          gr.addColorStop(1, 'rgba(169,222,249,0)');
+        }
+        /* Primary sweeping orbital hairline + gossamer echo companion */
+        g2.strokeStyle = gr;
+        g2.lineWidth = dark ? .85 : .95;
+        g2.globalAlpha = dark ? .52 : .68;
+        g2.beginPath(); g2.ellipse(a.cx, a.cy, a.rx, a.ry, rot, a.start, a.end); g2.stroke();
+
+        g2.lineWidth = .45;
+        g2.globalAlpha = dark ? .26 : .38;
+        g2.beginPath(); g2.ellipse(a.cx, a.cy, a.rx + a.gap, a.ry + a.gap * .62, rot, a.start + .05, a.end - .05); g2.stroke();
+
+        /* Travelling celestial glint bead on the primary arc */
+        var span = a.end - a.start;
+        var u = ((a.phase + t * a.speed) % 1 + 1) % 1;
+        var ang = a.start + span * u;
+        var cosR = Math.cos(rot), sinR = Math.sin(rot);
+        var lx = Math.cos(ang) * a.rx, ly = Math.sin(ang) * a.ry;
+        var gx = a.cx + lx * cosR - ly * sinR;
+        var gy = a.cy + lx * sinR + ly * cosR;
+        var vis = Math.sin(u * Math.PI);
+        if (gx > -20 && gx < W + 20 && gy > H * .08 && gy < H * .92 && vis > .05) {
+          pool(g2, gx, gy, 18, dark ? '220,242,255' : '255,244,218', vis * (dark ? .35 : .48));
+          sparkle(g2, gx, gy, 6.5 * (.7 + .3 * vis), .62, dark ? '#fff' : '#89aee8', vis * .92, rot);
+        }
       });
+      g2.restore();
       g2.globalAlpha = 1;
+    }
+
+    /* Enchanted suspended starlight strands (ultra-fine vertical threads with twinkling 4-point flares) */
+    function drawStrands(dark, t) {
+      g2.save();
+      if (dark) g2.globalCompositeOperation = 'lighter';
+      strands.forEach(function (st) {
+        var swayX = Math.sin(t * .38 + st.p) * st.sway;
+        var gr = g2.createLinearGradient(st.x, st.y, st.x + swayX, st.y + st.len);
+        if (dark) {
+          gr.addColorStop(0, 'rgba(210,234,255,0)');
+          gr.addColorStop(.3, 'rgba(224,240,255,.32)');
+          gr.addColorStop(.75, 'rgba(255,255,255,.22)');
+          gr.addColorStop(1, 'rgba(210,234,255,0)');
+        } else {
+          gr.addColorStop(0, 'rgba(136,168,232,0)');
+          gr.addColorStop(.35, 'rgba(148,176,236,.34)');
+          gr.addColorStop(.75, 'rgba(218,186,238,.28)');
+          gr.addColorStop(1, 'rgba(169,222,249,0)');
+        }
+        g2.strokeStyle = gr;
+        g2.lineWidth = .45;
+        g2.globalAlpha = dark ? .75 : .65;
+        g2.beginPath();
+        g2.moveTo(st.x, st.y);
+        g2.quadraticCurveTo(st.x + swayX * .5, st.y + st.len * .5, st.x + swayX, st.y + st.len);
+        g2.stroke();
+
+        st.nodes.forEach(function (nd) {
+          var q = .5 + .5 * Math.sin(t * nd.f + nd.p);
+          var nx = st.x + swayX * nd.u;
+          var ny = st.y + st.len * nd.u;
+          var a = (.32 + .68 * q * q) * (dark ? .9 : .72);
+          if (dark) pool(g2, nx, ny, nd.r * 2.2, '206,232,255', a * .22);
+          sparkle(g2, nx, ny, nd.r * (.7 + .3 * q), .58, dark ? '#fff' : '#85a9e8', a);
+        });
+      });
+      g2.restore();
+      g2.globalAlpha = 1;
+    }
+
+    /* Sculptural gleaming contour line work: luminous halo, braided companion hairlines,
+       calligraphic core filament, fold-crest highlights, rising silk needles & gliding light pulses */
+    function drawEdges(key, t) {
+      var dawn = key === 'dawn', dark = !dawn;
+      var sc = Math.min(W, H) / 620;
+      var Zx = W * .5, Zy = -H * 1.45;
+      g2.save();
+      g2.lineJoin = 'round';
+      g2.lineCap = 'round';
+
+      ribbons.forEach(function (rb, id) {
+        var n = rb.length; if (n < 3) return;
+        var isMain = id === ribbons.length - 1;
+        var isMid = id === ribbons.length - 2;
+        var layerAlpha = isMain ? 1 : isMid ? .68 : .38;
+
+        /* Primary path */
+        var mainP = new Path2D();
+        for (var i = 0; i < n; i++) { i ? mainP.lineTo(rb[i].x, rb[i].y) : mainP.moveTo(rb[i].x, rb[i].y); }
+
+        /* 1. Soft luminous under-glow hugging the hem */
+        g2.save();
+        if (dark) g2.globalCompositeOperation = 'lighter';
+        var haloGrad = g2.createLinearGradient(0, 0, W, H);
+        if (dawn) {
+          ['rgba(166,198,248,.34)', 'rgba(220,192,248,.38)', 'rgba(255,222,196,.38)', 'rgba(170,236,216,.36)', 'rgba(169,222,249,.36)'].forEach(function (c, j, l) { haloGrad.addColorStop(j / (l.length - 1), c); });
+        } else {
+          ['rgba(166,226,255,.34)', 'rgba(226,246,255,.46)', 'rgba(214,202,255,.38)', 'rgba(178,244,234,.40)', 'rgba(255,244,228,.36)'].forEach(function (c, j, l) { haloGrad.addColorStop(j / (l.length - 1), c); });
+        }
+        g2.strokeStyle = haloGrad;
+        g2.lineWidth = (isMain ? 6.5 : 4.2) * sc;
+        g2.globalAlpha = (dark ? .52 : .55) * layerAlpha;
+        g2.stroke(mainP);
+        g2.lineWidth = (isMain ? 2.4 : 1.6) * sc;
+        g2.globalAlpha = (dark ? .65 : .6) * layerAlpha;
+        g2.stroke(mainP);
+        g2.restore();
+
+        /* 2. Braided harmonic companion hairlines (pinching at nodes, breathing open along sweeping folds) */
+        if (isMain || isMid) {
+          var upperP = new Path2D(), lowerP = new Path2D();
+          for (var j = 0; j < n; j++) {
+            var q = rb[j];
+            var env = Math.sin(q.s * Math.PI);
+            var off1 = (3.2 + 7.2 * Math.sin(q.s * Math.PI * 3.5 - t * .32 + id)) * env * sc * (isMain ? 1 : .72);
+            var off2 = -(2.4 + 5.2 * Math.cos(q.s * Math.PI * 2.5 + t * .25 + id * 1.7)) * env * sc * (isMain ? 1 : .65);
+            var ux = q.x + q.nx * off1, uy = q.y + q.ny * off1;
+            var lx = q.x + q.nx * off2, ly = q.y + q.ny * off2;
+            j ? upperP.lineTo(ux, uy) : upperP.moveTo(ux, uy);
+            j ? lowerP.lineTo(lx, ly) : lowerP.moveTo(lx, ly);
+          }
+          var braidGrad = g2.createLinearGradient(0, H * .15, W, H * .85);
+          if (dawn) {
+            braidGrad.addColorStop(0, 'rgba(134,174,238,0)');
+            braidGrad.addColorStop(.18, 'rgba(138,176,238,.78)');
+            braidGrad.addColorStop(.45, 'rgba(218,162,232,.72)');
+            braidGrad.addColorStop(.68, 'rgba(232,196,130,.72)');
+            braidGrad.addColorStop(.86, 'rgba(118,208,196,.72)');
+            braidGrad.addColorStop(1, 'rgba(169,222,249,0)');
+          } else {
+            braidGrad.addColorStop(0, 'rgba(182,226,255,0)');
+            braidGrad.addColorStop(.16, 'rgba(196,234,255,.72)');
+            braidGrad.addColorStop(.45, 'rgba(255,255,255,.88)');
+            braidGrad.addColorStop(.72, 'rgba(216,204,255,.74)');
+            braidGrad.addColorStop(.88, 'rgba(190,248,238,.66)');
+            braidGrad.addColorStop(1, 'rgba(182,226,255,0)');
+          }
+          g2.save();
+          if (dark) g2.globalCompositeOperation = 'lighter';
+          g2.strokeStyle = braidGrad;
+          g2.lineWidth = isMain ? .62 : .48;
+          g2.globalAlpha = (dark ? .68 : .64) * layerAlpha;
+          g2.stroke(upperP);
+          if (isMain) {
+            g2.lineWidth = .46;
+            g2.globalAlpha = dark ? .46 : .48;
+            g2.stroke(lowerP);
+          }
+          g2.restore();
+        }
+
+        /* 3. Crisp gleaming primary filament */
+        var coreGrad = g2.createLinearGradient(0, 0, W, H);
+        if (dawn) {
+          ['#84acec', '#c397ec', '#f398c6', '#ebcc7c', '#7ad8ba', '#72c2f0', '#b99ef0'].forEach(function (c, k, l) { coreGrad.addColorStop(k / (l.length - 1), c); });
+        } else {
+          ['#b8e4ff', '#ffffff', '#d8f9f4', '#ffffff', '#dfd4ff', '#fff7e6', '#bce4ff'].forEach(function (c, k, l) { coreGrad.addColorStop(k / (l.length - 1), c); });
+        }
+        g2.strokeStyle = coreGrad;
+        g2.globalAlpha = (dawn ? .9 : .92) * layerAlpha;
+        g2.lineWidth = isMain ? 1.05 : isMid ? .78 : .58;
+        g2.stroke(mainP);
+
+        /* 4. Luminous fold-crest specular rim & delicate rising silk needles on the main & mid sheets */
+        if (isMain || isMid) {
+          g2.save();
+          if (dark) g2.globalCompositeOperation = 'lighter';
+          for (var m = 2; m < n - 2; m++) {
+            var q0 = rb[m - 1], q1 = rb[m];
+            var crest = q1.fold * Math.sin(q1.s * Math.PI);
+            if (crest > .28) {
+              g2.strokeStyle = dawn ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.96)';
+              g2.globalAlpha = Math.min(1, (crest - .25) * 1.4) * layerAlpha;
+              g2.lineWidth = (isMain ? 1.55 : 1.05);
+              g2.beginPath(); g2.moveTo(q0.x, q0.y); g2.lineTo(q1.x, q1.y); g2.stroke();
+            }
+            /* Sparse razor-fine vertical silk-ray needles rising cleanly off luminous crests */
+            if (isMain && m % 9 === 0 && crest > .18) {
+              var rayH = H * (.09 + .16 * crest) * (.75 + .25 * Math.sin(t * .7 + m));
+              var rdx = dark ? Zx - q1.x : (W * .52 - q1.x) * .22;
+              var rdy = dark ? Zy - q1.y : -H * 1.2;
+              var rl = Math.hypot(rdx, rdy) || 1;
+              var ex = q1.x + (rdx / rl) * rayH, ey = q1.y + (rdy / rl) * rayH;
+              var rg = g2.createLinearGradient(q1.x, q1.y, ex, ey);
+              rg.addColorStop(0, dark ? 'rgba(255,255,255,.72)' : 'rgba(255,255,255,.88)');
+              rg.addColorStop(.32, dark ? 'rgba(198,236,255,.32)' : 'rgba(176,204,248,.34)');
+              rg.addColorStop(1, 'rgba(255,255,255,0)');
+              g2.strokeStyle = rg;
+              g2.lineWidth = .52;
+              g2.globalAlpha = Math.min(.85, crest * 1.15);
+              g2.beginPath(); g2.moveTo(q1.x, q1.y); g2.lineTo(ex, ey); g2.stroke();
+            }
+          }
+          g2.restore();
+        }
+      });
+
+      /* 5. Travelling specular gleam pulses gliding along the ribbon contours */
+      g2.save();
+      if (dark) g2.globalCompositeOperation = 'lighter';
+      gleams.forEach(function (glItem) {
+        var rb = ribbons[glItem.rb]; if (!rb || rb.length < 10) return;
+        var u = ((glItem.s0 + t * glItem.v * glItem.dir) % 1 + 1) % 1;
+        var vis = Math.sin(u * Math.PI);
+        if (vis < .05) return;
+        var n = rb.length - 1;
+        var headIdx = Math.round(u * n);
+        var span = Math.max(8, Math.round(glItem.len * n));
+        var pts = [];
+        for (var k = 0; k <= span; k++) {
+          var idx = headIdx - glItem.dir * k;
+          if (idx < 0 || idx > n) break;
+          pts.push(rb[idx]);
+        }
+        if (pts.length < 3) return;
+        var hPt = pts[0], tPt = pts[pts.length - 1];
+        var gr = g2.createLinearGradient(hPt.x, hPt.y, tPt.x, tPt.y);
+        gr.addColorStop(0, '#ffffff');
+        gr.addColorStop(.35, glItem.tint);
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g2.strokeStyle = gr;
+        g2.lineWidth = dark ? 2.1 : 1.9;
+        g2.globalAlpha = vis * (dark ? .95 : .88);
+        g2.beginPath();
+        for (var p = 0; p < pts.length; p++) { p ? g2.lineTo(pts[p].x, pts[p].y) : g2.moveTo(pts[p].x, pts[p].y); }
+        g2.stroke();
+        pool(g2, hPt.x, hPt.y, 16 * sc, dark ? '220,244,255' : '255,248,236', vis * (dark ? .42 : .5));
+        sparkle(g2, hPt.x, hPt.y, (dark ? 9 : 7.5) * sc * (.75 + .25 * vis), .55, dark ? '#fff' : '#7ea6ea', vis * .95);
+      });
+      g2.restore();
+
+      g2.restore();
+      g2.globalAlpha = 1;
+
       var main = ribbons[ribbons.length - 1]; if (!main) return;
-      /* charge beading along the lower edge */
+      /* Charge beading along the lower edge */
       g2.fillStyle = '#fff';
       beads.forEach(function (b) {
-        var s = b.s + (t * b.v) % .6; s = s < .1 ? s + .7 : s > .9 ? s - .7 : s;
-        var q = main[Math.floor(s * (main.length - 1))]; g2.globalAlpha = .45 + .55 * (.5 + .5 * Math.sin(t * b.f + b.p));
+        var s = .08 + (((b.s - .08 + t * b.v) % .84) + .84) % .84;
+        var q = main[Math.min(main.length - 1, Math.max(0, Math.floor(s * (main.length - 1))))];
+        g2.globalAlpha = (.4 + .6 * (.5 + .5 * Math.sin(t * b.f + b.p))) * Math.sin(s * Math.PI);
         g2.beginPath(); g2.arc(q.x, q.y - b.up, b.r, 0, TAU); g2.fill();
       });
       g2.globalAlpha = 1;
     }
+
+    /* Graceful diagonal starlight streaks sweeping across the aurora sky (inspired by silk meteor trails) */
+    function drawDiagonalStreaks(t, dark) {
+      if (t > diagAt && diagShots.length < (dark ? 7 : 4)) {
+        var x0 = rand(.14, 1.08) * W;
+        var y0 = rand(.08, .72) * H;
+        var len = rand(170, 360);
+        var ang = rand(2.54, 2.66); /* sweeping upper-right to lower-left */
+        diagShots.push({
+          x: x0, y: y0,
+          dx: Math.cos(ang) * len,
+          dy: Math.sin(ang) * len,
+          t: t, d: rand(1.4, 2.4),
+          w: rand(.85, 1.45),
+          star: Math.random() < .72
+        });
+        diagAt = t + (dark ? rand(.35, 1.25) : rand(.9, 2.2));
+      }
+      g2.save();
+      if (dark) g2.globalCompositeOperation = 'lighter';
+      diagShots = diagShots.filter(function (o) {
+        var a = (t - o.t) / o.d; if (a >= 1) return false;
+        var e = a * (1.7 - .7 * a);
+        var hx = o.x + o.dx * e, hy = o.y + o.dy * e;
+        var tail = Math.min(.58, e * 1.15);
+        var fade = a < .16 ? a / .16 : a > .72 ? (1 - a) / .28 : 1;
+        var headC = dark ? '#ffffff' : '#7ba2ea';
+        var tailC = dark ? 'rgba(176,226,255,.65)' : 'rgba(196,178,242,.52)';
+        if (dark) streak(g2, hx, hy, hx - o.dx * tail, hy - o.dy * tail, o.w * 2.4, 'rgba(182,226,255,.28)', 'rgba(164,196,255,0)', fade * .75);
+        streak(g2, hx, hy, hx - o.dx * tail, hy - o.dy * tail, o.w, headC, tailC, fade * (dark ? .92 : .64));
+        if (o.star) {
+          if (dark) pool(g2, hx, hy, 11, '206,236,255', fade * .36);
+          sparkle(g2, hx, hy, dark ? 5.8 : 4.4, .56, headC, fade * (dark ? .95 : .72));
+        }
+        return true;
+      });
+      g2.restore();
+    }
+
     function drawFlies(t, dt, m) {
       flies.forEach(function (b) {
         if (dt) {
@@ -408,7 +848,7 @@
       shots = shots.filter(function (o) {
         var a = (t - o.t) / o.d; if (a >= 1) return false;
         var e = a * a * (3 - 2 * a), hx = o.x + o.dx * e, hy = o.y + o.dy * e, L = Math.min(.42, e), f = a < .1 ? a / .1 : a > .78 ? (1 - a) / .22 : 1;
-        streak(g2, hx, hy, hx - o.dx * L, hy - o.dy * L, 1, fg, tail, f); sparkle(g2, hx, hy, 6, .7, fg, f);
+        streak(g2, hx, hy, hx - o.dx * L, hy - o.dy * L, 1, fg, tail, f); sparkle(g2, hx, hy, 6.5, .66, fg, f);
         return true;
       });
     }
@@ -429,19 +869,31 @@
       if (stars && key !== 'dawn') g2.drawImage(stars, 0, 0, W, H);
       if (key === 'dawn') {
         marks.forEach(function (o) {
-          var cx = o.cx * W + Math.sin(t * o.v + o.p) * 18, cy = o.cy * H + Math.cos(t * o.v * .8 + o.p) * 14, rx = o.rx * W, ry = o.ry * H, rot = o.rot + Math.sin(t * o.v + o.p) * .09;
-          var gr = g2.createLinearGradient(cx - rx, cy, cx + rx, cy); ['#fff', '#cdd8ff', '#f6cfee', '#ffe9c4', '#c9f6e4', '#bfe6ff', '#fff'].forEach(function (c, i, l) { gr.addColorStop(i / (l.length - 1), c); });
+          var cx = o.cx * W + Math.sin(t * o.v + o.p) * 18, cy = o.cy * H + Math.cos(t * o.v * .8 + o.p) * 14, rx = o.rx * W, ry = o.ry * H, rot = o.rot + Math.sin(t * o.v + o.p) * .08;
+          var gr = g2.createLinearGradient(cx - rx, cy, cx + rx, cy); ['#fff', '#bfd6ff', '#f2cbe9', '#ffe8be', '#c6f4e2', '#b9e3ff', '#fff'].forEach(function (c, i, l) { gr.addColorStop(i / (l.length - 1), c); });
           g2.strokeStyle = gr; g2.beginPath(); g2.ellipse(cx, cy, rx, ry, rot, 0, TAU);
-          g2.globalAlpha = .7; g2.lineWidth = .8; g2.stroke();
+          g2.globalAlpha = .58; g2.lineWidth = .72; g2.stroke();
         });
         g2.globalAlpha = 1;
       }
       var fg = key === 'mono' ? '#173451' : '#fff';
-      if (key === 'dawn' || key === 'aurora') drawEdges(key, t);
+      if (key === 'dawn' || key === 'aurora') {
+        drawCelestialArcs(key === 'aurora', t);
+        drawStrands(key === 'aurora', t);
+        drawEdges(key, t);
+      }
       dots.forEach(function (d) { g2.globalAlpha = .5 + .5 * (.5 + .5 * Math.sin(t * d.f + d.p)); g2.fillStyle = d.c; g2.beginPath(); g2.arc(d.x, d.y, d.r, 0, TAU); g2.fill(); });
       g2.globalAlpha = 1;
       puffs.forEach(function (o) { var q = .5 + .5 * Math.sin(t * o.f + o.p); puff(g2, o.x, o.y + Math.sin(t * o.f + o.p) * 4, o.R * (.92 + .08 * q), o.rot + Math.sin(t * o.f * .7 + o.p) * .08, o.tint, o.glow, .9 + .1 * q); });
-      spark.forEach(function (s) { var q = .5 + .5 * Math.sin(t * s.f + s.p), z = s.R * (.72 + .28 * q); if (s.burst) burst8(g2, s.x, s.y, z, fg, s.a * (.55 + .45 * q)); else sparkle(g2, s.x, s.y, z, s.r, fg, s.a * (.45 + .55 * q)); });
+      spark.forEach(function (s) {
+        var q = .5 + .5 * Math.sin(t * s.f + s.p), z = s.R * (.72 + .28 * q), al = s.a * (.48 + .52 * q);
+        if (s.chrome && key !== 'mono') {
+          sparkle(g2, s.x - 1, s.y, z * .9, .34, '#ffadd3', al * .35);
+          sparkle(g2, s.x + 1, s.y, z * .9, .34, '#a9def9', al * .38);
+        }
+        if (s.burst) burst8(g2, s.x, s.y, z, fg, al);
+        else sparkle(g2, s.x, s.y, z, s.r, fg, al);
+      });
       if (key === 'edge') {
         var Sx = toX(geom.S[0]), Sy = toY(geom.S[1]), Cx = toX(geom.C[0]), Cy = toY(geom.C[1]), Rpx = geom.RP * H, ang = Math.atan2(Sy - Cy, Sx - Cx);
         var lg = g2.createLinearGradient(Sx - W * .8, 0, Sx + W * .8, 0); lg.addColorStop(0, 'rgba(226,200,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.95)'); lg.addColorStop(1, 'rgba(226,200,255,0)');
@@ -474,7 +926,8 @@
         g2.beginPath(); g2.arc(0, 0, r1, a1, TAU - a1, false); g2.arc(dd, 0, r2, -a2, a2, true); g2.closePath(); g2.fill(); g2.restore();
       }
       if (key === 'dawn' || key === 'edge') drawFlies(t, dt || 0, m);
-      if ((key === 'bow' || key === 'aurora') && dt) drawShots(t, '#fff', key === 'aurora' ? 'rgba(190,240,255,.6)' : 'rgba(255,255,255,.75)', key === 'aurora');
+      if ((key === 'dawn' || key === 'aurora') && dt) drawDiagonalStreaks(t, key === 'aurora');
+      if ((key === 'bow' || key === 'aurora') && dt) drawShots(t, '#fff', key === 'aurora' ? 'rgba(190,240,255,.65)' : 'rgba(255,255,255,.75)', key === 'aurora');
       if (key !== 'mono') drawBursts(t, '#fff');
     }
 
