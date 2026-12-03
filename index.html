@@ -59,6 +59,91 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:1px solid var(--mark);outline-offset:5px;border-radius:2px}
 ::selection{background:#dfe9fb;color:#34528f}
 #air{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#music-notes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+
+/* Floating Mrs Magic (orchestral-version) corner dock: mirrors .sky-toggle on the top-right */
+.music-dock{
+  position:fixed;right:calc(var(--gutter) - 1em);top:calc(clamp(1.3rem,4.4vh,2.5rem) - .45em + env(safe-area-inset-top,0px));
+  z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:.55rem;
+}
+.m-bar{
+  position:relative;display:inline-flex;align-items:center;gap:.35em;padding:.32em .45em .32em .78em;
+  border:1px solid var(--line);border-radius:99px;overflow:hidden;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  color:var(--soft);font-size:.86em;line-height:1.25;
+  box-shadow:0 8px 26px -14px rgba(52,82,143,.22);
+  transition:border-color .18s cubic-bezier(.23,1,.32,1),box-shadow .24s cubic-bezier(.23,1,.32,1);
+}
+:root[data-theme=dark] .m-bar{box-shadow:0 10px 30px -12px rgba(10,36,128,.55)}
+.music-dock.is-playing .m-bar{border-color:color-mix(in srgb,var(--mark) 68%,var(--line))}
+:root:not([data-theme=dark]) .music-dock.is-playing .m-bar{box-shadow:0 6px 24px -10px rgba(242,134,186,.52)}
+:root[data-theme=dark] .music-dock.is-playing .m-bar{box-shadow:0 6px 28px -8px rgba(32,134,255,.55)}
+.m-env{
+  position:absolute;left:0;right:0;bottom:0;height:1.5px;transform:scaleX(0);transform-origin:left;pointer-events:none;
+  background:linear-gradient(90deg,#ffadd3,#fbc6df,#ffffff);
+  transition:transform .4s linear;
+}
+:root[data-theme=dark] .m-env{background:linear-gradient(90deg,#1c7eff,#6ed0ff,#ffffff)}
+.m-play{display:inline-flex;align-items:center;gap:.44em;padding:.18em .38em .18em 0;color:var(--ink);transition:color .16s ease,transform .12s ease}
+.m-play:active{transform:scale(.96)}
+.m-note-ic{
+  display:inline-grid;place-items:center;font-family:Georgia,serif;font-size:1.05em;line-height:1;
+  color:#fff;text-shadow:0 1px 8px rgba(242,134,186,.95),0 0 14px rgba(255,174,214,.85);
+}
+:root[data-theme=dark] .m-note-ic{color:#f2f8ff;text-shadow:0 0 7px rgba(68,148,248,.68),0 0 14px rgba(32,96,220,.48)}
+.music-dock.is-playing .m-note-ic{animation:mfloat 2.4s ease-in-out infinite}
+.music-dock.is-waiting .m-bar{border-color:var(--mark)}
+@keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.m-sep{width:1px;height:13px;background:var(--line)}
+.m-off,.m-exp{
+  padding:.18em .48em;border-radius:99px;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);
+  transition:color .15s ease,background-color .15s ease;
+}
+.m-off:hover,.m-exp:hover,.m-off:focus-visible,.m-exp:focus-visible{color:var(--ink);background:color-mix(in srgb,var(--mark) 12%,transparent)}
+.m-off[aria-pressed="true"]{color:var(--ink);opacity:.65}
+.m-exp svg{width:11px;height:11px;display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .24s cubic-bezier(.23,1,.32,1)}
+.music-dock.open .m-exp svg{transform:rotate(180deg)}
+
+.m-drawer{
+  width:324px;padding:12px;border-radius:20px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);
+  box-shadow:0 22px 58px -20px rgba(24,42,102,.32);
+  opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;
+  pointer-events:none;visibility:hidden;
+  transition:opacity .24s cubic-bezier(.23,1,.32,1),transform .26s cubic-bezier(.23,1,.32,1),visibility .24s;
+}
+:root[data-theme=dark] .m-drawer{box-shadow:0 24px 66px -18px rgba(2,8,34,.82)}
+.music-dock.open .m-drawer{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.m-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.m-head-l{display:flex;align-items:baseline;gap:8px;min-width:0}
+.m-title{font:italic var(--dw) 1.02rem/1.15 var(--display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-nav{display:inline-flex;align-items:center;gap:2px;flex:none}
+.m-nav button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--soft);font-size:.95rem;line-height:1;transition:color .15s ease,background-color .15s ease}
+.m-nav button:hover,.m-nav button:focus-visible{color:var(--ink);background:color-mix(in srgb,var(--mark) 12%,transparent)}
+.m-time{font-size:.72rem;color:var(--soft);font-variant-numeric:tabular-nums;flex:none}
+.m-frame{width:300px;height:170px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#060a1e}
+.m-frame iframe{display:block;width:300px;height:170px;border:0}
+.m-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:.72rem;color:var(--soft)}
+.m-tracks{display:grid;gap:2px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.m-trk{
+  display:flex;align-items:baseline;gap:8px;width:100%;padding:5px 8px;border-radius:9px;text-align:left;
+  color:var(--soft);font-size:.76rem;line-height:1.3;
+  transition:background-color .15s ease,color .15s ease;
+}
+.m-trk:hover,.m-trk:focus-visible{background:color-mix(in srgb,var(--mark) 10%,transparent);color:var(--ink)}
+.m-trk.on{background:color-mix(in srgb,var(--mark) 15%,transparent);color:var(--ink)}
+.m-tn{font-size:.66rem;letter-spacing:.12em;opacity:.62;font-variant-numeric:tabular-nums;flex:none}
+.m-tt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:1;min-width:0}
+.m-tt b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-tt small{font-size:.69rem;opacity:.72;white-space:nowrap;flex:none}
+.m-bio{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:.70rem;line-height:1.45;color:var(--soft)}
+@media (max-width:700px){
+  .music-dock{right:14px}
+  .m-drawer{width:min(324px,calc(100vw - 28px))}
+  .m-frame,.m-frame iframe{width:100%}
+}
 
 /* Hero: a blank page, a quiet horizon line, the name */
 .hero{--hh:max(100svh,600px);--h:calc(var(--hh)*.6);--lw:clamp(340px,44vw,760px);position:relative;height:var(--hh);overflow:hidden;background:var(--bg);contain:layout style paint}
@@ -210,6 +295,36 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :root[data-theme=dark] .wish-go{color:#fff7fc;text-shadow:0 0 12px rgba(130,108,255,.7)}
 @keyframes write{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 
+/* Chladni Resonance preview section: unique random discovery + hover physics + portal to full Atelier */
+.chladni-sec{position:relative;padding:clamp(4.6rem,11vh,7.6rem) var(--gutter);border-top:1px solid var(--line);contain:layout style paint}
+.chladni-grid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:clamp(2.2rem,5.5vw,5.4rem);align-items:center;max-width:1120px;margin:0 auto}
+@media (max-width:900px){.chladni-grid{grid-template-columns:minmax(0,1fr)}}
+.ch-plate-wrap{position:relative;width:100%;max-width:440px;margin:0 auto}
+.ch-plate-box{position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,var(--mark));box-shadow:0 22px 60px -28px rgba(42,68,142,.22)}
+:root[data-theme=dark] .ch-plate-box{background:#0c1339;box-shadow:0 26px 70px -24px rgba(0,2,18,.72)}
+#home-chladni{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+.ch-probe-strip{margin-top:.75rem;display:block;padding:.46rem .95rem;border-radius:99px;border:1px solid var(--line);font-size:.76rem;line-height:1.5;color:var(--soft);font-variant-numeric:tabular-nums;text-align:center}
+.ch-probe-strip b{font-weight:400;color:var(--ink)}
+.ch-probe-strip i{font-family:var(--display);font-style:italic}
+.ch-eyebrow{display:block;font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--soft)}
+.ch-copy h2{margin-top:.45rem;font:italic var(--dw) clamp(2rem,1.5rem + 2.1vw,3.3rem)/1.12 var(--display);color:var(--ink)}
+.ch-copy .lede{margin-top:1rem;max-width:34rem}
+.ch-pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1.4rem;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+@media (max-width:620px){.ch-pillars{grid-template-columns:1fr}}
+.ch-pillar{padding:.85rem .9rem;text-align:center}
+.ch-pillar+.ch-pillar{border-left:1px solid var(--line)}
+@media (max-width:620px){.ch-pillar+.ch-pillar{border-left:0;border-top:1px solid var(--line)}}
+.ch-pillar span{display:block;font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
+.ch-pillar strong{display:block;margin-top:.32rem;font:italic 300 1.02rem/1.3 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.ch-pillar small{display:block;margin-top:.24rem;font-size:.74rem;line-height:1.4;color:var(--soft)}
+.ch-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.2rem;margin-top:1.5rem}
+.ch-disc-btn{padding:.5em 1.25em;border:1px solid var(--line);border-radius:999px;font-size:.9em;color:var(--soft);transition:border-color .16s cubic-bezier(.23,1,.32,1),color .16s cubic-bezier(.23,1,.32,1),transform .13s cubic-bezier(.23,1,.32,1)}
+.ch-disc-btn:hover,.ch-disc-btn:focus-visible{border-color:var(--mark);color:var(--ink)}
+.ch-disc-btn:active{transform:scale(.97)}
+.ch-sources{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.82rem;color:var(--soft);line-height:1.7}
+.ch-sources a{border-bottom:1px solid var(--line);margin-right:.85rem;white-space:nowrap;transition:border-color .15s ease,color .15s ease}
+.ch-sources a:hover,.ch-sources a:focus-visible{color:var(--ink);border-color:var(--mark)}
+
 /* For brands: airy white paper in Day mode, Astronomical Dawn (04:58) in Night mode */
 .brands{position:relative;overflow:clip;background:linear-gradient(180deg,transparent,rgba(206,228,252,.3) 34%,rgba(206,228,252,.3) 62%,transparent)}
 :root[data-theme=dark] .brands{--ink:#f5f2ff;--soft:rgba(240,236,255,.84);--line:rgba(232,226,255,.24);--field:rgba(232,226,255,.36);--mark:#b9ccff;--rh-ink:#f5f2ff;--rh-bg:transparent;--rh-unread-mix:54%;background:linear-gradient(180deg,#0a1030 0%,#0B1026 6%,#1B2350 36%,#3A3F7A 68%,#6E5A93 92%,#0a1030 100%)}
@@ -270,11 +385,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .venus-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .venus-cap{position:absolute;z-index:2;left:var(--gutter);bottom:clamp(2.2rem,6vh,3.4rem);font:italic var(--dw) clamp(.94rem,.88rem + .24vw,1.1rem)/1.2 var(--display);color:rgba(52,82,143,.78);letter-spacing:.02em;transition:color 1.2s ease}
 
-/* Earth's limb & orbital sunrise: Dark-mode exclusive 90%-black photographic plate with gliding ethereal satellite */
-.orbit-band{position:relative;height:clamp(360px,60svh,580px);margin-bottom:clamp(2.2rem,5vh,3.8rem);overflow:hidden;background:transparent;pointer-events:none;user-select:none;contain:layout style paint}
+/* Kelvin-Helmholtz wave clouds: Light-mode exclusive living pink-cloud shear interlude */
+.kh-band{position:relative;height:clamp(350px,58svh,560px);margin-bottom:clamp(2.2rem,5vh,3.8rem);overflow:hidden;user-select:none;contain:layout style paint}
+:root[data-theme=dark] .kh-band{display:none}
+.kh-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.kh-cap{position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);bottom:clamp(1.8rem,5vh,3rem);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4rem 1.4rem;font:italic var(--dw) clamp(.94rem,.88rem + .24vw,1.1rem)/1.25 var(--display);color:rgba(24,44,92,.88);letter-spacing:.02em;text-shadow:0 1px 14px rgba(255,248,252,.72)}
+.band-refs{display:inline-flex;flex-wrap:wrap;gap:.2rem .9rem;font:var(--tw) .72rem/1.4 var(--text);letter-spacing:.08em;text-transform:uppercase}
+.band-refs a{opacity:.82;border-bottom:1px solid currentColor;padding-bottom:1px;transition:opacity .16s ease}
+.band-refs a:hover,.band-refs a:focus-visible{opacity:1}
+
+/* Earth's limb & Antarctic aurora from space: Dark-mode exclusive orbital plates */
+.orbit-band{position:relative;height:clamp(370px,62svh,600px);margin-bottom:clamp(2.2rem,5vh,3.8rem);overflow:hidden;background:transparent;user-select:none;contain:layout style paint}
+.orbit-band.aurora-band{margin-bottom:0}
 :root:not([data-theme=dark]) .orbit-band{display:none}
-.orbit-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.orbit-cap{position:absolute;z-index:2;left:var(--gutter);bottom:clamp(1.8rem,5vh,3rem);font:italic var(--dw) clamp(.94rem,.88rem + .24vw,1.1rem)/1.2 var(--display);color:rgba(222,236,255,.64);letter-spacing:.02em}
+.orbit-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.orbit-cap{position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);bottom:clamp(1.8rem,5vh,3rem);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4rem 1.4rem;font:italic var(--dw) clamp(.94rem,.88rem + .24vw,1.1rem)/1.25 var(--display);color:rgba(232,242,255,.78);letter-spacing:.02em;text-shadow:0 1px 16px rgba(2,4,14,.85)}
 
 /* Ko-fi: a quiet gleaming horizon crest above the heading */
 .lamp{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(3.2rem,8vh,5.4rem) var(--gutter) clamp(5rem,13vh,8.5rem)}
@@ -335,13 +460,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .foot{position:relative;color:var(--ink);font-size:.95em;transition:color 1.8s ease;contain:layout style paint}
 .foot::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:42%;pointer-events:none;background:linear-gradient(180deg,transparent 0,rgba(255,248,254,.36) 56%,rgba(248,238,252,.66) 100%);transition:background 1.8s ease,opacity 1.8s ease}
 :root[data-theme=dark] .foot::after{background:linear-gradient(180deg,transparent 0,rgba(8,14,44,.42) 54%,rgba(6,10,34,.76) 100%)}
+.foot[data-optic="kelvin"]::after{background:linear-gradient(180deg,transparent 0,rgba(236,242,252,.32) 56%,rgba(224,235,250,.72) 100%)}
+.foot[data-optic="kelvin"]{--ink:#223a74;--soft:rgba(34,58,116,.84);--mark:#4a6fc0}
 .foot[data-optic="greenflash"]::after{background:linear-gradient(180deg,transparent 0,rgba(8,16,38,.28) 54%,rgba(6,12,30,.56) 100%)}
 .foot[data-optic="greenflash"]{--ink:#f5f2ff;--soft:rgba(245,242,255,.82);--mark:#d8ecff}
-.foot[data-optic="orbit"]::after{background:linear-gradient(180deg,transparent 0,rgba(2,3,10,.16) 54%,rgba(2,3,10,.44) 100%)}
-.foot[data-optic="orbit"]{--ink:#eef4ff;--soft:rgba(224,236,255,.74);--mark:#b8d8ff}
+.foot[data-optic="orbit"]::after,.foot[data-optic="antarctic"]::after{background:linear-gradient(180deg,transparent 0,rgba(2,3,10,.22) 54%,rgba(2,3,10,.56) 100%)}
+.foot[data-optic="orbit"],.foot[data-optic="antarctic"]{--ink:#eef4ff;--soft:rgba(224,236,255,.78);--mark:#b8d8ff}
 .foot-sky{position:relative;height:clamp(460px,80svh,780px);overflow:hidden;touch-action:pan-y;cursor:crosshair}
 .foot-row{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;padding:clamp(1.4rem,4vh,2.4rem) var(--gutter);text-shadow:0 1px 12px rgba(255,250,255,.55)}
-:root[data-theme=dark] .foot-row,.foot[data-optic="greenflash"] .foot-row,.foot[data-optic="orbit"] .foot-row{text-shadow:0 1px 16px rgba(2,4,16,.86)}
+:root[data-theme=dark] .foot-row,.foot[data-optic="greenflash"] .foot-row,.foot[data-optic="orbit"] .foot-row,.foot[data-optic="antarctic"] .foot-row{text-shadow:0 1px 16px rgba(2,4,16,.86)}
 .foot-sign{cursor:default;-webkit-user-select:none;user-select:none;transition:color 1.8s ease}
 .optics{width:min(22rem,100%);color:var(--ink);transition:color 1.8s ease}
 .op-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:none;scroll-behavior:smooth}
@@ -352,6 +479,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .op-slide b{display:block;font:italic var(--dw) clamp(1.15rem,1rem + .5vw,1.4rem)/1.2 var(--display);color:var(--ink);transition:color 1.8s ease}
 .op-slide.secret b::after{content:" \2726";font-style:normal;font-size:.62em;color:var(--mark);vertical-align:.2em}
 .op-slide span{display:block;margin-top:.3rem;min-height:2.9em;color:var(--soft);font-size:.8rem;line-height:1.45;transition:color 1.8s ease}
+.op-refs{display:flex;flex-wrap:wrap;gap:.2rem .85rem;margin-top:.35rem;font-size:.69rem;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.op-refs a{border-bottom:1px solid color-mix(in srgb,currentColor 45%,transparent);padding-bottom:1px;opacity:.85;transition:opacity .16s ease,color .16s ease}
+.op-refs a:hover,.op-refs a:focus-visible{opacity:1;color:var(--ink)}
 .op-nav{display:flex;align-items:center;gap:.35rem;margin-top:.5rem}
 .op-nav>button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;transition:transform .2s cubic-bezier(.23,1,.32,1)}
 .op-nav>button:active{transform:scale(.9)}
@@ -481,9 +611,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </head>
 <body>
 <canvas id="air" aria-hidden="true"></canvas>
+<canvas id="music-notes" aria-hidden="true"></canvas>
 <div id="halo" aria-hidden="true"><i></i></div>
 <button class="sky-toggle" data-toggle type="button"><svg aria-hidden="true"><use href="#spark"/></svg><span class="lbl">Night</span></button>
-<nav class="thread" aria-label="Sections"><svg class="thr-star" aria-hidden="true"><use href="#spark"/></svg><a href="#top"><span>Top</span></a><a href="#light-section"><span>The light</span></a><a href="#sky-section"><span>The sky</span></a><a href="#brands"><span>For brands</span></a><a href="#kofi"><span>Ko-fi</span></a><a href="#ways"><span>Find me</span></a></nav>
+<aside class="music-dock" id="music-dock" aria-label="Mrs Magic orchestral music player">
+  <div class="m-bar">
+    <button class="m-play" id="m-play" type="button" aria-pressed="false" aria-label="Play Mrs Magic">
+      <span class="m-note-ic" aria-hidden="true">♫</span>
+      <span class="m-lbl">Play</span>
+    </button>
+    <span class="m-sep" aria-hidden="true"></span>
+    <button class="m-off" id="m-off" type="button" aria-pressed="false" title="Turn music and notes off (remembers your place)">Off</button>
+    <button class="m-exp" id="m-expand" type="button" aria-expanded="false" aria-controls="m-drawer" aria-label="Show YouTube player">
+      <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.8 6 6.2l4.5-4.4"/></svg>
+    </button>
+    <span class="m-env" id="m-env" aria-hidden="true"></span>
+  </div>
+  <div class="m-drawer" id="m-drawer" aria-hidden="true">
+    <div class="m-head">
+      <div class="m-head-l">
+        <span class="m-title" id="m-title">Mrs Magic (orchestral)</span>
+      </div>
+      <div class="m-nav">
+        <span class="m-time" id="m-time">0:00 / 3:41</span>
+        <button id="m-prev" type="button" aria-label="Previous song">‹</button>
+        <button id="m-next" type="button" aria-label="Next song">›</button>
+      </div>
+    </div>
+    <div class="m-frame">
+      <iframe
+        id="yt-mrs-magic"
+        width="300" height="170"
+        src="https://www.youtube.com/embed/QSqVRNWGlKI?enablejsapi=1&amp;autoplay=1&amp;controls=1&amp;rel=0"
+        allow="autoplay; encrypted-media"
+        title="Mrs Magic (orchestral-version)"></iframe>
+    </div>
+    <div class="m-meta">
+      <span id="m-status">Mrs Magic · orchestral</span>
+      <span>30s fade-in · 30s decrescendo</span>
+    </div>
+    <div class="m-tracks" id="m-tracks" role="list" aria-label="Playlist"></div>
+    <p class="m-bio">Notes leap on the beat — sunlit white &amp; pastel pink by day, soft bioluminescent cobalt blue by night.</p>
+  </div>
+</aside>
+<nav class="thread" aria-label="Sections"><svg class="thr-star" aria-hidden="true"><use href="#spark"/></svg><a href="#top"><span>Top</span></a><a href="#light-section"><span>The light</span></a><a href="#sky-section"><span>The sky</span></a><a href="#chladni-section"><span>Chladni</span></a><a href="#brands"><span>For brands</span></a><a href="#kofi"><span>Ko-fi</span></a><a href="#ways"><span>Find me</span></a></nav>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C12.5 7.8 16.2 11.5 24 12 16.2 12.5 12.5 16.2 12 24 11.5 16.2 7.8 12.5 0 12 7.8 11.5 11.5 7.8 12 0Z"/></symbol>
@@ -513,8 +684,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <li style="--i:0"><a class="lk" href="https://www.tiktok.com/@sanraphically" rel="noopener">TikTok<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
       <li style="--i:1"><a class="lk" href="https://www.instagram.com/sanraphically/" rel="noopener">Instagram<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
       <li style="--i:2"><a class="lk" href="https://ko-fi.com/sanraphically" rel="noopener">Ko-fi<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
-      <li style="--i:3"><a class="lk" href="#brands">For brands<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
-      <li style="--i:4"><a class="lk" href="mailto:sanraphically@proton.me">Email<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
+      <li style="--i:3"><a class="lk" href="chladni.html">Chladni<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
+      <li style="--i:4"><a class="lk" href="#brands">For brands<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
+      <li style="--i:5"><a class="lk" href="mailto:sanraphically@proton.me">Email<svg aria-hidden="true"><use href="#spark"/></svg></a></li>
     </ul>
   </div>
   <a class="down" href="#light-section" aria-label="Go down to the light"></a>
@@ -529,6 +701,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <canvas id="skyc" aria-hidden="true"></canvas>
   <h2 class="wish" id="wish-title"><span class="t">Make a wish<svg class="a" aria-hidden="true"><use href="#spark"/></svg><svg class="b" aria-hidden="true"><use href="#spark"/></svg><svg class="c" aria-hidden="true"><use href="#spark"/></svg></span></h2>
   <a class="wish-go" href="https://ko-fi.com/sanraphically/commissions?commissionAlias=c817897eae#buyShopCommissionModal" rel="noopener">Have a name written into the sky<svg viewBox="0 0 26 8" aria-hidden="true"><path d="M0 4h25M21.4 .9 25 4l-3.6 3.1"/></svg></a>
+</section>
+
+<section class="chladni-sec" id="chladni-section" aria-labelledby="chladni-title">
+  <div class="chladni-grid">
+    <div class="ch-plate-wrap rv">
+      <div class="ch-plate-box">
+        <canvas id="home-chladni" role="img" aria-label="Interactive Chladni standing-wave sand plate showing a unique random discovery. Hover to decompose its physics or click to stir the sand."></canvas>
+      </div>
+      <div class="ch-probe-strip" id="home-ch-probe" aria-live="polite">Hover across the plate to probe nodal lines <i>W(x, y) = 0</i></div>
+    </div>
+    <div class="ch-copy">
+      <span class="ch-eyebrow rv" id="home-ch-seed">Sound made visible · Unique resonance</span>
+      <h2 class="rv" id="chladni-title" style="--d:.06s">Chladni plates</h2>
+      <p class="lede rv" data-rh style="--d:.12s">Draw a bow across a dusted plate and invisible sound carves luminous geometry. Each visit reveals a unique random standing-wave discovery—hover across the plate to inspect its nodal physics, or open the atelier to compose and export your own archival page.</p>
+      <div class="ch-pillars rv" style="--d:.18s">
+        <div class="ch-pillar">
+          <span>Wave Equation</span>
+          <strong>∇⁴W − k⁴W = 0</strong>
+          <small id="home-ch-mode">Mode (3, 5) · Free plate</small>
+        </div>
+        <div class="ch-pillar">
+          <span>Chladni’s Law</span>
+          <strong id="home-ch-freq">1,462 Hz</strong>
+          <small>f ≈ C(m + 2n)ᵖ dispersion</small>
+        </div>
+        <div class="ch-pillar">
+          <span>Local Equilibrium</span>
+          <strong id="home-ch-local">W = 0.00</strong>
+          <small id="home-ch-state">Hover to sample drift −∇W²</small>
+        </div>
+      </div>
+      <div class="ch-actions rv" style="--d:.24s">
+        <a class="send" href="chladni.html"><i></i><svg aria-hidden="true"><use href="#spark"/></svg><span>Create your Chladni page (PNG · JPG · PDF · SVG)</span></a>
+        <button class="ch-disc-btn" id="home-ch-new" type="button">✦ New discovery</button>
+      </div>
+      <p class="ch-sources rv" style="--d:.30s">
+        Sources ·
+        <a href="https://en.wikipedia.org/wiki/Ernst_Chladni" target="_blank" rel="noopener">Ernst Chladni</a>
+        <a href="https://sciencedemonstrations.fas.harvard.edu/presentations/chladni-plates" target="_blank" rel="noopener">Harvard Chladni Plates</a>
+        <a href="https://www.comsol.com/blogs/how-do-chladni-plates-make-it-possible-to-visualize-sound" target="_blank" rel="noopener">COMSOL — Visualizing Sound</a>
+        <a href="https://dataphys.org/list/chladni-plates/" target="_blank" rel="noopener">Data Physicalization</a>
+      </p>
+    </div>
+  </div>
 </section>
 
 <section class="brands" id="brands" aria-labelledby="brands-title">
@@ -567,6 +783,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <section class="venus-band" id="venus-band" aria-hidden="true" data-rh-skip>
   <canvas class="venus-cv" id="venus-cv"></canvas>
   <span class="venus-cap">Belt of Venus · Anti-twilight arch</span>
+</section>
+
+<section class="orbit-band aurora-band" id="aurora-band" aria-label="Antarctic aurora fleeing sunrise seen from space" data-rh-skip>
+  <canvas class="orbit-cv" id="aurora-cv" aria-hidden="true"></canvas>
+  <div class="orbit-cap">
+    <span>Antarctic aurora fleeing sunrise · 100 km airglow</span>
+    <span class="band-refs">
+      <a href="https://en.wikipedia.org/wiki/Aurora#/media/File:Antarctic_aurora_ESA313457.jpg" target="_blank" rel="noopener">ESA / Gerst (2014)</a>
+      <a href="https://www.livescience.com/space/the-sun/stunning-photos-of-auroras-seen-from-space" target="_blank" rel="noopener">Auroras from space</a>
+    </span>
+  </div>
 </section>
 
 <section class="lamp" id="kofi" aria-labelledby="kofi-title">
@@ -613,6 +840,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <p class="note rv"><a href="https://ko-fi.com/sanraphically/commissions?commissionAlias=c817897eae#buyShopCommissionModal" rel="noopener">See all commissions on Ko-fi</a></p>
 </section>
 
+<section class="kh-band" id="kh-band" aria-label="Kelvin-Helmholtz wave clouds" data-rh-skip>
+  <canvas class="kh-cv" id="kh-cv" aria-hidden="true"></canvas>
+  <div class="kh-cap">
+    <span>Kelvin–Helmholtz clouds · Pink cloud shear</span>
+    <span class="band-refs">
+      <a href="https://www.washingtonpost.com/weather/2022/12/08/kelvin-helmholtz-wave-clouds-wyoming/" target="_blank" rel="noopener">Wyoming waves</a>
+      <a href="https://en.wikipedia.org/wiki/Kelvin%E2%80%93Helmholtz_instability" target="_blank" rel="noopener">Instability</a>
+    </span>
+  </div>
+</section>
+
 <section class="orbit-band" id="orbit-band" aria-hidden="true" data-rh-skip>
   <canvas class="orbit-cv" id="orbit-cv"></canvas>
   <span class="orbit-cap">Earth’s limb · Orbital sunrise</span>
@@ -641,7 +879,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </footer>
 
 <script src="sky-scenes.js?v=11"></script>
-<script src="sky-optics.js?v=8"></script>
+<script src="sky-optics.js?v=10"></script>
 <script>
 (function(){
 'use strict';
@@ -833,9 +1071,9 @@ var lightScene=Sky.mount(document.getElementById('light-section'),{kind:'edge',t
 var footScene=Sky.mount(document.getElementById('foot-sky'),{kind:'foot',theme:sceneTheme,still:sceneStill,interactive:true});
 
 /* Footer optics & theme-exclusive atmospheric interludes:
-   Day mode: Morning Haze, Belt of Venus interlude, Footer [Triple rainbow, Supralateral arc, Belt of Venus]
-   Night mode: Astronomical Dawn, Orbital Sunrise interlude, Footer [Aurora borealis, Green flash, Orbital sunrise] */
-var venusRefresh=function(){},orbitRefresh=function(){},opticsRefresh=function(){};
+   Day mode: Morning Haze, Belt of Venus interlude, Kelvin-Helmholtz pink-cloud shear interlude, Footer [Triple rainbow, Kelvin-Helmholtz clouds, Supralateral arc, Belt of Venus]
+   Night mode: Astronomical Dawn, Orbital Antarctic Aurora interlude, Footer [Aurora borealis, Green flash, Antarctic aurora fleeing sunrise] */
+var venusRefresh=function(){},khRefresh=function(){},auroraRefresh=function(){},orbitRefresh=function(){},opticsRefresh=function(){},chladniHomeRefresh=function(){};
 (function(){
   var vb=document.getElementById('venus-band'),vc=document.getElementById('venus-cv');
   if(!vb||!vc||!window.SkyOptics||!SkyOptics.drawBeltOfVenus)return;
@@ -863,6 +1101,62 @@ var venusRefresh=function(){},orbitRefresh=function(){},opticsRefresh=function()
   },{rootMargin:'0px',threshold:.01}).observe(vb);
   document.addEventListener('visibilitychange',vWake);
   venusRefresh=function(){if(isDark()){if(vRaf){cancelAnimationFrame(vRaf);vRaf=0}return}var r=vb.getBoundingClientRect();vSeen=r.width>0&&r.top<innerHeight&&r.bottom>0;if(vSeen){if(!VW)vSize();vPaint();vWake()}};
+})();
+(function(){
+  var kb=document.getElementById('kh-band'),kc=document.getElementById('kh-cv');
+  if(!kb||!kc||!window.SkyOptics||!SkyOptics.drawKelvinHelmholtz)return;
+  var kg=kc.getContext('2d'),KW2=0,KH2=0,KD2=1,kSeen2=false,kRaf2=0,kLast2=0,kT02=performance.now();
+  function khPaint(){
+    if(!KW2||isDark())return;
+    var t=reduce?8:(performance.now()-kT02)/1000;
+    kg.setTransform(KD2,0,0,KD2,0,0);kg.clearRect(0,0,KW2,KH2);
+    SkyOptics.drawKelvinHelmholtz(kg,KW2,KH2,t,false,1,{featherBottom:true,liveMorph:true});
+  }
+  function khSize(){
+    if(isDark()||(!kSeen2&&!KW2))return;
+    var r=kb.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);
+    if(!w||!h)return;
+    KW2=w;KH2=h;KD2=Math.min(devicePixelRatio||1,w*h>700000?1.5:2);
+    kc.width=Math.max(2,Math.round(KW2*KD2));kc.height=Math.max(2,Math.round(KH2*KD2));khPaint();
+  }
+  function khFrame(ts){kRaf2=0;if(!kSeen2||isDark()||document.hidden||reduce)return;if(kLast2&&ts-kLast2<24){kRaf2=requestAnimationFrame(khFrame);return}kLast2=ts;khPaint();kRaf2=requestAnimationFrame(khFrame)}
+  function khWake(){if(isDark()){if(kRaf2){cancelAnimationFrame(kRaf2);kRaf2=0}return}if(reduce){if(KW2)khPaint();return}if(!kRaf2&&kSeen2&&!document.hidden)kRaf2=requestAnimationFrame(khFrame)}
+  new ResizeObserver(khSize).observe(kb);
+  new IntersectionObserver(function(en){
+    kSeen2=en[0].isIntersecting&&!isDark();
+    if(kSeen2){if(!KW2)khSize();khWake()}
+    else if(kRaf2){cancelAnimationFrame(kRaf2);kRaf2=0}
+  },{rootMargin:'0px',threshold:.01}).observe(kb);
+  document.addEventListener('visibilitychange',khWake);
+  khRefresh=function(){if(isDark()){if(kRaf2){cancelAnimationFrame(kRaf2);kRaf2=0}return}var r=kb.getBoundingClientRect();kSeen2=r.width>0&&r.top<innerHeight&&r.bottom>0;if(kSeen2){if(!KW2)khSize();khPaint();khWake()}};
+})();
+(function(){
+  var ab=document.getElementById('aurora-band'),ac=document.getElementById('aurora-cv');
+  if(!ab||!ac||!window.SkyOptics||!SkyOptics.drawAntarcticAurora)return;
+  var ag=ac.getContext('2d'),AW2=0,AH2=0,AD2=1,aSeen=false,aRaf=0,aLast=0,aT0=performance.now();
+  function aPaint(){
+    if(!AW2||!isDark())return;
+    var t=reduce?6:(performance.now()-aT0)/1000;
+    ag.setTransform(AD2,0,0,AD2,0,0);ag.clearRect(0,0,AW2,AH2);
+    SkyOptics.drawAntarcticAurora(ag,AW2,AH2,t,true,1,{featherTop:true,featherBottom:true});
+  }
+  function aSize(){
+    if(!isDark()||(!aSeen&&!AW2))return;
+    var r=ab.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);
+    if(!w||!h)return;
+    AW2=w;AH2=h;AD2=Math.min(devicePixelRatio||1,w*h>700000?1.5:2);
+    ac.width=Math.max(2,Math.round(AW2*AD2));ac.height=Math.max(2,Math.round(AH2*AD2));aPaint();
+  }
+  function aFrame(ts){aRaf=0;if(!aSeen||!isDark()||document.hidden||reduce)return;if(aLast&&ts-aLast<24){aRaf=requestAnimationFrame(aFrame);return}aLast=ts;aPaint();aRaf=requestAnimationFrame(aFrame)}
+  function aWake(){if(!isDark()){if(aRaf){cancelAnimationFrame(aRaf);aRaf=0}return}if(reduce){if(AW2)aPaint();return}if(!aRaf&&aSeen&&!document.hidden)aRaf=requestAnimationFrame(aFrame)}
+  new ResizeObserver(aSize).observe(ab);
+  new IntersectionObserver(function(en){
+    aSeen=en[0].isIntersecting&&isDark();
+    if(aSeen){if(!AW2)aSize();aWake()}
+    else if(aRaf){cancelAnimationFrame(aRaf);aRaf=0}
+  },{rootMargin:'0px',threshold:.01}).observe(ab);
+  document.addEventListener('visibilitychange',aWake);
+  auroraRefresh=function(){if(!isDark()){if(aRaf){cancelAnimationFrame(aRaf);aRaf=0}return}var r=ab.getBoundingClientRect();aSeen=r.width>0&&r.top<innerHeight&&r.bottom>0;if(aSeen){if(!AW2)aSize();aPaint();aWake()}};
 })();
 (function(){
   var ob=document.getElementById('orbit-band'),oc=document.getElementById('orbit-cv');
@@ -897,7 +1191,7 @@ var venusRefresh=function(){},orbitRefresh=function(){},opticsRefresh=function()
   if(!box||!window.SkyOptics)return;
   var O=SkyOptics.mount(sky,{dark:isDark,still:sceneStill,onBows:footScene.setBows});
   var track=box.querySelector('.op-track'),dotsEl=box.querySelector('.op-dots');
-  var LIGHT_ORDER=['triple','parhelic','belt'],DARK_ORDER=['triple','greenflash','orbit'];
+  var LIGHT_ORDER=['triple','kelvin','parhelic','belt'],DARK_ORDER=['triple','greenflash','orbit','antarctic'];
   var order=[],idx=0,scrollT=0,lastDark=null;
   function titleOf(o,dark){return dark&&o.nightName?o.nightName:o.name}
   function lineOf(o,dark){return dark&&o.nightLine?o.nightLine:o.line}
@@ -919,7 +1213,12 @@ var venusRefresh=function(){},orbitRefresh=function(){},opticsRefresh=function()
       var o=O.by[id],nm=titleOf(o,dark),ln=lineOf(o,dark),d=document.createElement('div');
       d.className='op-slide';d.setAttribute('role','group');d.setAttribute('aria-roledescription','slide');
       d.setAttribute('aria-label',nm);
-      d.innerHTML='<b></b><span></span>';d.firstChild.textContent=nm;d.lastChild.textContent=ln;
+      d.innerHTML='<b></b><span></span>';d.firstChild.textContent=nm;d.children[1].textContent=ln;
+      if(o.refs&&o.refs.length){
+        var rf=document.createElement('div');rf.className='op-refs';
+        o.refs.forEach(function(r){var a=document.createElement('a');a.href=r[1];a.target='_blank';a.rel='noopener';a.textContent=r[0];rf.appendChild(a)});
+        d.appendChild(rf);
+      }
       track.appendChild(d);
       var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',nm);
       b.addEventListener('click',function(){go(i)});dotsEl.appendChild(b);
@@ -945,7 +1244,7 @@ var buttons=document.querySelectorAll('[data-toggle]'),tc=document.getElementByI
 function labels(){var d=isDark();buttons.forEach(function(b){b.querySelector('.lbl').textContent=d?'Day':'Night';b.setAttribute('aria-label',d?'Switch to day':'Switch to night')})}
 function apply(next){
   root.dataset.theme=next;tc.content=next==='dark'?'#0a1030':'#ffffff';try{localStorage.setItem('sanra-theme',next)}catch(e){}
-  labels();seedMotes();wakeAir();lightScene.refresh();footScene.refresh();opticsRefresh();venusRefresh();orbitRefresh();if(KW){kBuild();kRender(kNow(),0)}
+  labels();seedMotes();wakeAir();lightScene.refresh();footScene.refresh();opticsRefresh();venusRefresh();khRefresh();auroraRefresh();orbitRefresh();chladniHomeRefresh();if(KW){kBuild();kRender(kNow(),0)}
 }
 labels();airSize();addEventListener('resize',airSize);
 startHero();notifyRevealed();
@@ -1449,11 +1748,112 @@ form.addEventListener('submit',function(e){
   var w=document.querySelector('.ways');new IntersectionObserver(function(en,o){if(en[0].isIntersecting){w.classList.add('on');o.disconnect()}},{threshold:.05}).observe(w);
 })();
 
+/* Mini interactive Chladni plate on the landing page (unique random discovery + hover physics probe) */
+(function(){
+  var cv=document.getElementById('home-chladni');
+  if(!cv)return;
+  var g=cv.getContext('2d'),W=0,D=1,raf=0,seen=false,energy=1,N=innerWidth<680?5600:9500;
+  var px=new Float32Array(N),py=new Float32Array(N);
+  var mode={n:3,m:5,a:1,seed:'A4F2'},probe={x:.25,y:-.18,on:false};
+  function evalW(x,y){
+    var u=(x+1)*.5,v=(y+1)*.5;
+    return (Math.cos(mode.n*Math.PI*u)*Math.cos(mode.m*Math.PI*v)+mode.a*Math.cos(mode.m*Math.PI*u)*Math.cos(mode.n*Math.PI*v))/(1+Math.abs(mode.a));
+  }
+  function pickDiscovery(){
+    do{mode.n=1+((Math.random()*8)|0);mode.m=2+((Math.random()*9)|0)}while(mode.n===mode.m);
+    var opts=[-1,1,-0.75,0.75,-0.5,0.5];mode.a=opts[(Math.random()*opts.length)|0];
+    mode.seed=((Math.random()*0xffff)|0).toString(16).toUpperCase().padStart(4,'0');
+    for(var i=0;i<N;i++){px[i]=(Math.random()*2-1)*.97;py[i]=(Math.random()*2-1)*.97}
+    energy=1;
+    if(reduce){for(var s=0;s<22;s++)step()}
+    syncMeta();paint();wake();
+  }
+  function step(){
+    var kK=.054*(.25+.75*energy),kD=.02*(.3+.7*energy),e=.007;
+    for(var i=0;i<N;i++){
+      var x=px[i],y=py[i],w=evalW(x,y),aw=Math.abs(w);
+      if(aw>.006){
+        var wx=(evalW(x+e,y)-evalW(x-e,y))/(2*e),wy=(evalW(x,y+e)-evalW(x,y-e))/(2*e);
+        var ang=Math.random()*6.28318,kick=Math.pow(aw,1.12)*kK;
+        x+=Math.cos(ang)*kick-w*wx*kD;y+=Math.sin(ang)*kick-w*wy*kD;
+        if(x<-.98||x>.98)x=(Math.random()*2-1)*.94;
+        if(y<-.98||y>.98)y=(Math.random()*2-1)*.94;
+        px[i]=x;py[i]=y;
+      }
+    }
+    energy*=.984;
+  }
+  function syncMeta(){
+    var hz=Math.round(43*(mode.n*mode.n+mode.m*mode.m));
+    var sEl=document.getElementById('home-ch-seed'),mEl=document.getElementById('home-ch-mode'),fEl=document.getElementById('home-ch-freq');
+    if(sEl)sEl.textContent='Sound made visible · Discovery #'+mode.seed;
+    if(mEl)mEl.textContent='Mode ('+mode.n+', '+mode.m+') · α = '+mode.a.toFixed(2);
+    if(fEl)fEl.textContent=hz.toLocaleString()+' Hz';
+    updateProbe();
+  }
+  function updateProbe(){
+    var w=evalW(probe.x,probe.y),aw=Math.abs(w),e=.006;
+    var gx=(evalW(probe.x+e,probe.y)-evalW(probe.x-e,probe.y))/(2*e),gy=(evalW(probe.x,probe.y+e)-evalW(probe.x,probe.y-e))/(2*e);
+    var gm=Math.hypot(gx,gy),nodal=aw<.07;
+    var lEl=document.getElementById('home-ch-local'),stEl=document.getElementById('home-ch-state'),pEl=document.getElementById('home-ch-probe');
+    if(lEl)lEl.textContent='W = '+(w>=0?'+':'−')+aw.toFixed(2);
+    if(stEl)stEl.textContent=nodal?'Nodal stillness (sand traps)':'|∇W| = '+gm.toFixed(2)+' · drifting';
+    if(pEl)pEl.innerHTML='(<i>x</i>='+probe.x.toFixed(2)+', <i>y</i>='+probe.y.toFixed(2)+') · <b><i>W</i>='+(w>=0?'+':'−')+aw.toFixed(2)+'</b> · '+(nodal?'On nodal line (zero motion)':'Antinode oscillation → −∇<i>W</i>² drift');
+  }
+  function paint(){
+    if(!W)return;
+    var dark=isDark(),half=W*.5;
+    g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,W);
+    g.fillStyle=dark?'rgba(236,232,255,.82)':'rgba(52,82,143,.78)';
+    g.beginPath();
+    for(var i=0;i<N;i++){
+      var sx=half+px[i]*half*.93,sy=half+py[i]*half*.93;
+      g.rect(sx-.65,sy-.65,1.3,1.3);
+    }
+    g.fill();
+    if(probe.on){
+      var rx=half+probe.x*half*.93,ry=half+probe.y*half*.93;
+      var col=dark?'rgba(220,214,255,.88)':'rgba(95,134,214,.88)';
+      g.strokeStyle=col;g.lineWidth=1;
+      g.beginPath();g.arc(rx,ry,7,0,6.28318);g.stroke();
+      g.beginPath();g.moveTo(rx-12,ry);g.lineTo(rx-8.5,ry);g.moveTo(rx+8.5,ry);g.lineTo(rx+12,ry);g.moveTo(rx,ry-12);g.lineTo(rx,ry-8.5);g.moveTo(rx,ry+8.5);g.lineTo(rx,ry+12);g.stroke();
+    }
+  }
+  function frame(){
+    raf=0;if(!seen||document.hidden||reduce)return;
+    if(energy>.02){step();step();paint();raf=requestAnimationFrame(frame)}
+    else paint();
+  }
+  function wake(){if(reduce){paint();return}if(!raf&&seen&&!document.hidden)raf=requestAnimationFrame(frame)}
+  function size(){
+    var r=cv.parentElement.getBoundingClientRect(),w=Math.round(r.width);
+    if(!w)return;W=w;D=Math.min(devicePixelRatio||1,2);
+    cv.width=Math.round(W*D);cv.height=Math.round(W*D);paint();
+  }
+  cv.addEventListener('pointermove',function(e){
+    var r=cv.getBoundingClientRect();
+    probe.x=Math.max(-.96,Math.min(.96,((e.clientX-r.left)/r.width)*2-1));
+    probe.y=Math.max(-.96,Math.min(.96,((e.clientY-r.top)/r.height)*2-1));
+    probe.on=true;updateProbe();paint();
+  },{passive:true});
+  cv.addEventListener('pointerleave',function(){probe.on=false;paint()});
+  cv.addEventListener('pointerdown',function(){
+    for(var i=0;i<N;i++){px[i]+=(Math.random()*2-1)*.18;py[i]+=(Math.random()*2-1)*.18}
+    energy=1;if(reduce){for(var s=0;s<18;s++)step()}paint();wake();
+  });
+  var bNew=document.getElementById('home-ch-new');
+  if(bNew)bNew.addEventListener('click',pickDiscovery);
+  new ResizeObserver(size).observe(cv.parentElement);
+  new IntersectionObserver(function(en){seen=en[0].isIntersecting;if(seen){if(!W)size();wake()}else if(raf){cancelAnimationFrame(raf);raf=0}},{threshold:.01}).observe(cv);
+  chladniHomeRefresh=paint;
+  pickDiscovery();
+})();
+
 /* The thread and the name lifting away */
 (function(){
   var pill=document.querySelector('.sky-toggle'),lastY=scrollY;
   var harpEl=document.querySelector('.harp'),nameEl=document.querySelector('.name'),introEl=document.querySelector('.intro'),fitEl=document.querySelector('.mark-fit'),bunnyEl=document.querySelector('.mark-bunny');
-  var th=document.querySelector('.thread'),star=th.querySelector('.thr-star'),ids=['top','light-section','sky-section','brands','kofi','ways'],els=ids.map(function(i){return document.getElementById(i)}),tops=[],hh=1,iw=innerWidth,tick=false,heroDone=false;
+  var th=document.querySelector('.thread'),star=th.querySelector('.thr-star'),ids=['top','light-section','sky-section','chladni-section','brands','kofi','ways'],els=ids.map(function(i){return document.getElementById(i)}),tops=[],hh=1,iw=innerWidth,tick=false,heroDone=false;
   function measure(){iw=innerWidth;var max=document.documentElement.scrollHeight-innerHeight;tops=els.map(function(e){return Math.min(max,e.getBoundingClientRect().top+scrollY)});hh=hero.offsetHeight||innerHeight}
   function paint(){
     tick=false;var y=scrollY,i=0;while(i<tops.length-2&&y>=tops[i+1])i++;
@@ -1507,6 +1907,7 @@ window.__display={themes:[['light','Day'],['dark','Night']],
   set:function(v){var b=document.querySelector('[data-toggle]');if(b&&window.__display.get()!==v)b.click()},
   motion:function(){location.reload()}};
 </script>
+<script src="music-magic.js?v=3" defer></script>
 <script src="display.js?v=1" defer></script>
 </body>
 </html>

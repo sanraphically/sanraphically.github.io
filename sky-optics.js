@@ -1,4 +1,4 @@
-/* Sky optics: five curated atmospheric & orbital light scenes with slow dual-buffer dissolves.
+/* Sky optics: curated atmospheric & orbital light scenes with slow dual-buffer dissolves.
    Minimal, DPR-capped, zero idle CPU when on the default state. Needs sky-scenes.js first. */
 (function () {
   'use strict';
@@ -105,15 +105,31 @@
     g.fillStyle = archG; g.fillRect(-1, -1, 2, 2);
     g.restore();
 
-    /* Line-free radial dome of Earth's shadow hugging the horizon */
+    /* Line-free radial dome of Earth's shadow hugging the horizon + subtle low twilight cloud silhouettes */
     g.save();
     g.beginPath(); g.rect(0, 0, W, hy + 2); g.clip();
     g.translate(W * .5, hy + hy * .88); g.scale(W * .95, hy * 1.18);
-    var esG = g.createRadialGradient(0, 0, .52, 0, 0, 1);
-    esG.addColorStop(0, dark ? 'rgba(30,46,94,.62)' : 'rgba(96,132,190,.54)');
-    esG.addColorStop(.52, dark ? 'rgba(44,64,120,.36)' : 'rgba(116,148,204,.30)');
+    var esG = g.createRadialGradient(0, 0, .50, 0, 0, 1);
+    esG.addColorStop(0, dark ? 'rgba(24,38,84,.68)' : 'rgba(84,120,180,.58)');
+    esG.addColorStop(.50, dark ? 'rgba(42,60,116,.38)' : 'rgba(112,146,204,.32)');
+    esG.addColorStop(.78, dark ? 'rgba(132,96,154,.14)' : 'rgba(226,162,202,.18)');
     esG.addColorStop(1, 'rgba(132,162,214,0)');
     g.fillStyle = esG; g.fillRect(-1, -1, 2, 2);
+    g.restore();
+
+    /* Whisper-fine distant horizon cloud silhouettes tucked along Earth's shadow */
+    g.save();
+    g.beginPath(); g.rect(0, 0, W, hy); g.clip();
+    for (var hc = 0; hc < 5; hc++) {
+      var hcx = W * (.10 + hc * .20) + Math.sin(t * .025 + hc * 2.1) * 14;
+      var hcw = W * (.10 + .06 * h01(hc * 5.7)), hch = hy * (.016 + .012 * h01(hc * 3.1));
+      var hcg = g.createRadialGradient(hcx, hy - hch * .35, 0, hcx, hy - hch * .35, hcw);
+      hcg.addColorStop(0, dark ? 'rgba(22,30,68,.38)' : 'rgba(90,118,168,.24)');
+      hcg.addColorStop(.65, dark ? 'rgba(26,36,78,.14)' : 'rgba(104,132,182,.09)');
+      hcg.addColorStop(1, 'rgba(104,132,182,0)');
+      g.fillStyle = hcg;
+      g.beginPath(); g.ellipse(hcx, hy - hch * .2, hcw, hch, 0, 0, TAU); g.fill();
+    }
     g.restore();
 
     /* 2. Subtle twilight stars & Evening Star (Venus) */
@@ -554,6 +570,313 @@
     g.globalAlpha = 1;
   }
 
+  /* ---- Light-mode Kelvin–Helmholtz Wave Clouds (Silky pink clouds shearing into breaking sky-waves) ---- */
+  function drawKelvinHelmholtz(g, W, H, t, dark, p, opts) {
+    if (p <= .004 || !W || !H) return;
+    opts = opts || {};
+    var mob = W < 680;
+    /* Smooth wind-shear morph: soft pink cumulus swells steepen and curl into breaking Kelvin–Helmholtz billows */
+    var breath = .84 + .16 * Math.sin(t * .26 - .5);
+    var shear = ease5(Math.min(1, p * 1.15)) * (opts.liveMorph ? (.46 + .54 * (.5 + .5 * Math.sin(t * .24 - .4))) : breath);
+    var deckY = H * (opts.deckY != null ? opts.deckY : (mob ? .54 : .52));
+    var ridgeY = H * (opts.ridgeY != null ? opts.ridgeY : (mob ? .67 : .65));
+
+    g.save();
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = p;
+
+    /* 1. Wyoming alpine dawn/dusk sky: soft cerulean zenith -> pearlescent lilac -> warm blush-rose backlit horizon */
+    var sg = g.createLinearGradient(0, 0, 0, H);
+    if (dark) {
+      sg.addColorStop(0, '#10193c'); sg.addColorStop(.26, '#263468'); sg.addColorStop(.52, '#5c558c');
+      sg.addColorStop(.70, '#8e6c96'); sg.addColorStop(1, '#1a2244');
+    } else {
+      sg.addColorStop(0, '#b5d3f2'); sg.addColorStop(.20, '#d3d7f2'); sg.addColorStop(.38, '#f1d6e8');
+      sg.addColorStop(.54, '#fce1e5'); sg.addColorStop(.68, '#d4e2f3'); sg.addColorStop(1, '#dce9f7');
+    }
+    g.fillStyle = sg;
+    g.fillRect(0, 0, W, H);
+
+    /* Luminous backlit champagne-rose dawn wash glowing behind the breaking wave crests */
+    g.save();
+    g.translate(W * .50, deckY - H * .08); g.scale(W * .82, H * .36);
+    var radG = g.createRadialGradient(0, 0, .05, 0, 0, 1);
+    radG.addColorStop(0, dark ? 'rgba(244,174,210,.26)' : 'rgba(255,238,228,.78)');
+    radG.addColorStop(.48, dark ? 'rgba(210,148,200,.14)' : 'rgba(255,198,220,.46)');
+    radG.addColorStop(1, 'rgba(255,198,220,0)');
+    g.fillStyle = radG; g.fillRect(-1, -1, 2, 2);
+    g.restore();
+
+    /* 2. High-altitude wind-sheared cirrus stratus bands (whisper-soft, continuous upper shear flow) */
+    var streakN = mob ? 7 : 12;
+    for (var si = 0; si < streakN; si++) {
+      var sy = H * (.09 + (si / streakN) * .34);
+      var drift = ((t * (5 + (si % 4) * 2) + h01(si * 7.3) * W) % (W * 1.5)) - W * .25;
+      var sw = W * (.32 + .24 * h01(si * 4.1)), sh = H * (.009 + .016 * h01(si * 9.2));
+      var warmS = si % 2 === 0;
+      var colS = dark ? (warmS ? '220,182,216' : '156,178,228') : (warmS ? '255,244,242' : '242,196,220');
+      var alS = (dark ? .14 : .30) * (.55 + .45 * h01(si * 2.9));
+      var stg = g.createLinearGradient(drift - sw, sy, drift + sw, sy);
+      stg.addColorStop(0, 'rgba(' + colS + ',0)');
+      stg.addColorStop(.32, 'rgba(' + colS + ',' + (alS * .75).toFixed(3) + ')');
+      stg.addColorStop(.55, 'rgba(' + colS + ',' + alS.toFixed(3) + ')');
+      stg.addColorStop(1, 'rgba(' + colS + ',0)');
+      g.fillStyle = stg;
+      g.beginPath(); g.ellipse(drift, sy, sw, sh, -.014, 0, TAU); g.fill();
+    }
+
+    /* 3. Continuous Smooth Kelvin–Helmholtz Pink Cloud Wave Train (painted as silky fluid Bezier silhouettes,
+       matching the iconic Sheridan, Wyoming wave-cloud photograph — zero segmented beads!) */
+    var waveCount = mob ? 3 : 4;
+    var span = W * (mob ? .38 : .295);
+    var scrollX = ((t * (mob ? 6.5 : 9.0)) % span);
+    var ampH = Math.min(H * .24, span * .56) * (.55 + .45 * shear);
+
+    /* Build a single silky breaking-wave silhouette path (curling left over an open backlit trough) */
+    function traceKHLayer(yOff, hScale, expandY, curlMul) {
+      g.beginPath();
+      var startX = (-1.6) * span + scrollX;
+      g.moveTo(startX, deckY + H * .18);
+      for (var wi = -1; wi <= waveCount + 1; wi++) {
+        var bx = (wi - .18) * span + scrollX;
+        var wMod = .88 + .18 * Math.sin(wi * 1.9 + .5);
+        var wh = ampH * wMod * hScale;
+        var cAmt = shear * curlMul;
+
+        /* Wave trough (left edge of this wave cell) -> rising leeward flank -> overhanging curling crest -> hollow curl back down */
+        var xTroughL = bx - span * .48;
+        var yTroughL = deckY + yOff + H * .018 * Math.sin(wi * 1.4);
+
+        /* Under-hook recess (concave wave barrel just beneath the breaking lip) */
+        var xHollow = bx - span * (.16 + .06 * cAmt);
+        var yHollow = deckY + yOff - wh * (.42 + .10 * cAmt) + expandY * .35;
+
+        /* Breaking crest tip curling leftward and slightly downward like ocean surf */
+        var xTip = bx - span * (.27 + .16 * cAmt);
+        var yTip = deckY + yOff - wh * (.64 - .16 * cAmt) + expandY * .12;
+
+        /* Highest smooth rounded crown of the breaking billow */
+        var xApex = bx - span * (.05 + .10 * cAmt);
+        var yApex = deckY + yOff - wh - expandY;
+
+        /* Gently sloping windward back connecting down to the right trough */
+        var xBack = bx + span * .26;
+        var yBack = deckY + yOff - wh * .34 - expandY * .45;
+
+        var xTroughR = bx + span * .52;
+        var yTroughR = deckY + yOff + H * .018 * Math.sin((wi + 1) * 1.4);
+
+        if (wi === -1) g.lineTo(xTroughL, yTroughL);
+        /* Trace left-to-right across the curling barrel: hollow -> tip -> sweeping crown -> back -> right trough */
+        g.bezierCurveTo(
+          xTroughL + span * .18, yTroughL - wh * .05,
+          xHollow + span * (.09 * cAmt), yHollow + wh * .26,
+          xHollow, yHollow
+        );
+        g.bezierCurveTo(
+          xHollow - span * (.08 * cAmt), yHollow - wh * .12,
+          xTip + span * .05, yTip + wh * .14,
+          xTip, yTip
+        );
+        g.bezierCurveTo(
+          xTip - span * (.05 * cAmt), yTip - wh * (.22 + .10 * cAmt),
+          xApex - span * .17, yApex - wh * .02,
+          xApex, yApex
+        );
+        g.bezierCurveTo(
+          xApex + span * .16, yApex + wh * .02,
+          xBack - span * .08, yBack - wh * .16,
+          xBack, yBack
+        );
+        g.bezierCurveTo(
+          xBack + span * .12, yBack + wh * .16,
+          xTroughR - span * .12, yTroughR - wh * .02,
+          xTroughR, yTroughR
+        );
+      }
+      g.lineTo(W + span * 1.6, deckY + H * .18);
+      g.closePath();
+    }
+
+    /* Multi-pass feathered painterly cloud rendering (gives true translucent misty cloud edges with zero hard outlines) */
+    g.save();
+    /* Pass A: Far secondary translucent rose-lilac wave train peeking gently behind the main train */
+    g.save();
+    g.shadowColor = dark ? 'rgba(186,136,192,.36)' : 'rgba(255,212,228,.55)';
+    g.shadowBlur = mob ? 16 : 26;
+    traceKHLayer(-H * .025, .74, 8, .75);
+    var farG = g.createLinearGradient(0, deckY - ampH * 1.05, 0, deckY + H * .12);
+    farG.addColorStop(0, dark ? 'rgba(232,176,214,.32)' : 'rgba(255,232,238,.56)');
+    farG.addColorStop(.52, dark ? 'rgba(154,124,186,.24)' : 'rgba(244,196,222,.42)');
+    farG.addColorStop(1, dark ? 'rgba(84,88,142,0)' : 'rgba(214,204,236,0)');
+    g.fillStyle = farG;
+    g.fill();
+    g.restore();
+
+    /* Pass B: Soft backlit sunlit blush halo blooming around the main curling wave crests */
+    g.save();
+    g.shadowColor = dark ? 'rgba(244,188,224,.42)' : 'rgba(255,244,240,.85)';
+    g.shadowBlur = mob ? 22 : 36;
+    traceKHLayer(-2, 1.03, 7, 1.0);
+    var haloG = g.createLinearGradient(0, deckY - ampH * 1.12, 0, deckY + H * .14);
+    haloG.addColorStop(0, dark ? 'rgba(252,212,234,.36)' : 'rgba(255,248,246,.74)');
+    haloG.addColorStop(.40, dark ? 'rgba(216,148,196,.28)' : 'rgba(255,204,224,.52)');
+    haloG.addColorStop(1, 'rgba(210,192,232,0)');
+    g.fillStyle = haloG;
+    g.fill();
+    g.restore();
+
+    /* Pass C: Main volumetric pink-lavender Kelvin–Helmholtz cloud body (sunlit blush crown -> rose body -> cool shadowed base) */
+    g.save();
+    g.shadowColor = dark ? 'rgba(132,102,168,.46)' : 'rgba(222,182,216,.58)';
+    g.shadowBlur = mob ? 12 : 18;
+    traceKHLayer(0, 1.0, 0, 1.0);
+    var bodyG = g.createLinearGradient(0, deckY - ampH * 1.05, 0, deckY + H * .14);
+    if (dark) {
+      bodyG.addColorStop(0, 'rgba(252,218,236,.84)');
+      bodyG.addColorStop(.22, 'rgba(222,158,204,.78)');
+      bodyG.addColorStop(.54, 'rgba(148,118,176,.74)');
+      bodyG.addColorStop(.82, 'rgba(92,94,148,.58)');
+      bodyG.addColorStop(1, 'rgba(66,76,126,0)');
+    } else {
+      bodyG.addColorStop(0, 'rgba(255,252,250,.94)');
+      bodyG.addColorStop(.16, 'rgba(255,222,234,.90)');
+      bodyG.addColorStop(.42, 'rgba(240,188,218,.84)');
+      bodyG.addColorStop(.70, 'rgba(186,184,222,.72)');
+      bodyG.addColorStop(.90, 'rgba(176,186,222,.36)');
+      bodyG.addColorStop(1, 'rgba(190,204,234,0)');
+    }
+    g.fillStyle = bodyG;
+    g.fill();
+    g.restore();
+
+    /* Pass D: Delicate sunlit ivory-rose specular rim & wispy wind-sheared spray streaming off each breaking crest */
+    g.save();
+    g.shadowColor = dark ? 'rgba(255,224,240,.55)' : 'rgba(255,252,248,.92)';
+    g.shadowBlur = mob ? 8 : 14;
+    for (var wi2 = -1; wi2 <= waveCount + 1; wi2++) {
+      var bx2 = (wi2 - .18) * span + scrollX;
+      var wMod2 = .88 + .18 * Math.sin(wi2 * 1.9 + .5);
+      var wh2 = ampH * wMod2;
+      var xTip2 = bx2 - span * (.27 + .16 * shear);
+      var yTip2 = deckY - wh2 * (.64 - .16 * shear);
+      var xApex2 = bx2 - span * (.05 + .10 * shear);
+      var yApex2 = deckY - wh2;
+      var xBack2 = bx2 + span * .24;
+      var yBack2 = deckY - wh2 * .36;
+
+      /* Sunlit crest highlight arc */
+      var rimG = g.createLinearGradient(xTip2 - 12, yApex2, xBack2, yBack2);
+      rimG.addColorStop(0, 'rgba(255,248,246,0)');
+      rimG.addColorStop(.26, dark ? 'rgba(255,232,242,.72)' : 'rgba(255,254,252,.92)');
+      rimG.addColorStop(.62, dark ? 'rgba(246,192,222,.48)' : 'rgba(255,226,236,.68)');
+      rimG.addColorStop(1, 'rgba(255,226,236,0)');
+      g.strokeStyle = rimG;
+      g.lineWidth = mob ? 4.5 : 7.0;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(xTip2, yTip2);
+      g.bezierCurveTo(xTip2 - span * (.05 * shear), yTip2 - wh2 * (.22 + .10 * shear), xApex2 - span * .17, yApex2 - wh2 * .02, xApex2, yApex2);
+      g.bezierCurveTo(xApex2 + span * .15, yApex2 + wh2 * .02, xBack2 - span * .08, yBack2 - wh2 * .14, xBack2, yBack2);
+      g.stroke();
+
+      /* Fine sheared cirrus spray wisps trailing horizontally from the breaking crest */
+      if (shear > .25) {
+        for (var fi = 0; fi < 3; fi++) {
+          var wy = yApex2 + (fi * .14 + .02) * wh2;
+          var wx0 = xApex2 - span * (.06 + fi * .04);
+          var wx1 = wx0 - span * (.18 + fi * .07) * shear;
+          var wg = g.createLinearGradient(wx0, wy, wx1, wy + 4);
+          wg.addColorStop(0, dark ? 'rgba(250,214,234,.42)' : 'rgba(255,248,250,.68)');
+          wg.addColorStop(.55, dark ? 'rgba(218,162,206,.20)' : 'rgba(250,206,226,.34)');
+          wg.addColorStop(1, 'rgba(250,206,226,0)');
+          g.strokeStyle = wg;
+          g.lineWidth = Math.max(1.4, (3.4 - fi * .8) * (mob ? .8 : 1));
+          g.beginPath();
+          g.moveTo(wx0, wy);
+          g.quadraticCurveTo((wx0 + wx1) * .5, wy - wh2 * .05, wx1, wy + wh2 * (.03 + fi * .02));
+          g.stroke();
+        }
+      }
+    }
+    g.restore();
+    g.restore();
+
+    /* 4. Soft translucent atmospheric haze separating the pink wave deck from the alpine ridges */
+    var mistG = g.createLinearGradient(0, deckY - H * .02, 0, ridgeY + H * .06);
+    mistG.addColorStop(0, 'rgba(255,232,242,0)');
+    mistG.addColorStop(.52, dark ? 'rgba(84,88,142,.36)' : 'rgba(232,232,248,.58)');
+    mistG.addColorStop(1, 'rgba(224,232,248,0)');
+    g.fillStyle = mistG;
+    g.fillRect(0, deckY - H * .02, W, ridgeY - deckY + H * .08);
+
+    /* 5. Atmospheric-perspective Wyoming alpine mountain ridges (multi-octave natural mountain silhouettes) */
+    function drawRidge(yBase, amp, freq, phase, colTop, colBot) {
+      var rg = g.createLinearGradient(0, yBase - amp * 1.2, 0, H);
+      rg.addColorStop(0, colTop); rg.addColorStop(.48, colBot); rg.addColorStop(1, colBot);
+      g.fillStyle = rg;
+      g.beginPath();
+      g.moveTo(-4, H + 4);
+      var stepX = Math.max(4, Math.round(W / 180));
+      for (var rx = -4; rx <= W + stepX; rx += stepX) {
+        var u = rx / W;
+        /* Ridged multi-octave alpine noise: sharp mountain crests & gentle saddles */
+        var h = (1 - Math.abs(Math.sin(u * freq + phase))) * amp * .56
+              + Math.sin(u * freq * 1.9 + phase * 1.3) * amp * .22
+              + (1 - Math.abs(Math.sin(u * freq * 4.3 + phase * 2.1))) * amp * .14
+              + Math.sin(u * freq * 9.7 + phase * .7) * amp * .05;
+        g.lineTo(rx, yBase - h);
+      }
+      g.lineTo(W + stepX, H + 4); g.closePath(); g.fill();
+    }
+    /* Distant misty blue-periwinkle peaks */
+    drawRidge(ridgeY + H * .01, H * .085, 3.8, 1.15,
+      dark ? 'rgba(58,72,124,.72)' : 'rgba(146,172,216,.66)',
+      dark ? 'rgba(34,46,90,.82)' : 'rgba(122,150,200,.76)');
+    /* Mid-ground alpine ridge */
+    drawRidge(ridgeY + H * .065, H * .072, 2.9, 3.45,
+      dark ? 'rgba(36,48,92,.88)' : 'rgba(100,130,182,.82)',
+      dark ? 'rgba(22,32,68,.95)' : 'rgba(76,106,160,.90)');
+
+    /* 6. Silky continuous luminous valley-fog ribbon drifting gently across the foothills (Wyoming valley mist) */
+    g.save();
+    var fogTop = ridgeY + H * .085;
+    var fogG = g.createLinearGradient(0, fogTop - H * .04, 0, H);
+    if (dark) {
+      fogG.addColorStop(0, 'rgba(176,196,236,0)');
+      fogG.addColorStop(.28, 'rgba(156,178,224,.28)');
+      fogG.addColorStop(.58, 'rgba(92,114,172,.38)');
+      fogG.addColorStop(1, 'rgba(24,36,74,.86)');
+    } else {
+      fogG.addColorStop(0, 'rgba(255,250,254,0)');
+      fogG.addColorStop(.24, 'rgba(252,248,254,.76)');
+      fogG.addColorStop(.48, 'rgba(222,234,250,.72)');
+      fogG.addColorStop(.78, 'rgba(182,208,240,.82)');
+      fogG.addColorStop(1, 'rgba(156,188,228,.88)');
+    }
+    g.shadowColor = dark ? 'rgba(148,170,224,.30)' : 'rgba(255,250,254,.75)';
+    g.shadowBlur = mob ? 14 : 22;
+    g.fillStyle = fogG;
+    g.beginPath();
+    g.moveTo(-10, H + 10);
+    for (var fx = -10; fx <= W + 16; fx += 14) {
+      var fu = fx / W;
+      var fy = fogTop + Math.sin(fu * 5.2 + t * .12) * H * .018 + Math.sin(fu * 11.4 - t * .08) * H * .008;
+      g.lineTo(fx, fy);
+    }
+    g.lineTo(W + 16, H + 10); g.closePath(); g.fill();
+    g.restore();
+
+    /* Subtle edge feathering so the scene melts seamlessly into the page or footer */
+    g.globalCompositeOperation = 'destination-in';
+    var mk = g.createLinearGradient(0, 0, 0, H);
+    mk.addColorStop(0, 'rgba(0,0,0,0)'); mk.addColorStop(.09, 'rgba(0,0,0,.86)'); mk.addColorStop(.15, 'rgba(0,0,0,1)');
+    if (opts.featherBottom) { mk.addColorStop(.85, 'rgba(0,0,0,1)'); mk.addColorStop(.94, 'rgba(0,0,0,.76)'); mk.addColorStop(1, 'rgba(0,0,0,0)'); }
+    else mk.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = mk; g.fillRect(0, 0, W, H);
+    g.restore();
+  }
+
   /* ---- Shared Earth's Limb + Orbital Sunrise Flare + Crescent Moon + Gliding Satellite ---- */
   function drawOrbitalLimb(g, W, H, t, dark, p, opts) {
     if (p <= .004 || !W || !H) return;
@@ -782,6 +1105,243 @@
     g.restore();
   }
 
+  /* ---- Dedicated Minimalist Scene: Antarctic Aurora Fleeing from Sunrise (ESA / Alexander Gerst, 2014) ----
+     Pure, quiet, uncluttered orbital stillness: vast starry night, Earth's gentle dark silhouette, subtle 5-layer
+     atmosphere (orange troposphere w/ cloud silhouettes -> white-blue stratosphere -> rose-pink mesosphere ->
+     hair-thin 100 km orange/green airglow line), and ONE solitary, gossamer emerald-to-crimson aurora veil
+     drifting peacefully eastward away from approaching dawn. */
+  function drawAntarcticAurora(g, W, H, t, dark, p, opts) {
+    if (p <= .004 || !W || !H) return;
+    opts = opts || {};
+    var mob = W < 680;
+    var drift = t * .028;
+
+    /* Quiet, sweeping ISS limb curve — uncluttered wide space above */
+    var apexX = W * (mob ? .44 : .42);
+    var apexY = H * (mob ? .70 : .71);
+    var dropY = H * (mob ? .085 : .105);
+    var halfW = W * .58;
+    var R = (halfW * halfW + dropY * dropY) / (2 * dropY);
+    var Cx = apexX, Cy = apexY + R;
+    var atm = Math.max(26, Math.min(48, H * .086));
+    var angSpan = Math.asin(Math.min(.92, (W * .60) / R));
+    function limbY(x) { var d = x - Cx; return Cy - Math.sqrt(Math.max(1, R * R - d * d)); }
+
+    g.save();
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = p;
+
+    /* 1. Vast, velvety deep-space night */
+    g.fillStyle = '#020309';
+    g.fillRect(0, 0, W, H);
+
+    /* 2. Quiet, crisp starfield shining through the upper thermosphere */
+    var starN = mob ? 48 : 96;
+    for (var si = 0; si < starN; si++) {
+      var stx = h01(si * 4.71 + 3.1) * W;
+      var sty = h01(si * 8.93 + 1.7) * H * .78;
+      if (sty > limbY(stx) - 10) continue;
+      var sta = (.12 + .52 * Math.pow(h01(si * 5.3), 1.8)) * (.76 + .24 * Math.sin(t * (.35 + h01(si * 2.3) * .7) + si * 2.9));
+      if (sta < .03) continue;
+      g.fillStyle = si % 8 === 0 ? '#ffe0c0' : si % 5 === 0 ? '#cfe4ff' : '#f2f6ff';
+      g.globalAlpha = p * sta;
+      var sr = .42 + Math.pow(h01(si * 6.7), 2.4) * 1.05;
+      g.beginPath(); g.arc(stx, sty, sr, 0, TAU); g.fill();
+    }
+    g.globalAlpha = p;
+
+    /* 3. ONE Solitary, Ethereal, Gossamer Antarctic Aurora Veil Fleeing Sunrise (ESA313457):
+       Minimalistic & serene — a single delicate emerald-green ribbon (557.7 nm) gliding along the nightside right
+       half, melting upward into a whisper-soft crimson-rose mist (630.0 nm) and fading gracefully away from dawn. */
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+
+    /* Soft distant crimson upper-thermosphere breath (subtle, never overwhelming) */
+    g.save();
+    var redCx = W * (.67 + .02 * Math.sin(drift * .7));
+    var redCy = limbY(redCx) - atm * 2.25;
+    g.translate(redCx, redCy);
+    g.scale(W * .34, atm * 2.15);
+    var rmG = g.createRadialGradient(0, .18, .06, 0, 0, 1);
+    rmG.addColorStop(0, 'rgba(162,24,54,.24)');
+    rmG.addColorStop(.52, 'rgba(138,20,48,.10)');
+    rmG.addColorStop(1, 'rgba(120,16,44,0)');
+    g.fillStyle = rmG; g.fillRect(-1, -1, 2, 2);
+    g.restore();
+
+    /* Single continuous silk ribbon sweeping gently across the nightside limb */
+    var steps = mob ? 92 : 160;
+    var prevBx = 0, prevBy = 0, prevTx = 0, prevTy = 0;
+    for (var iA = 0; iA <= steps; iA++) {
+      var u = iA / steps;
+      var ang = -PI * .5 + (u - .5) * angSpan * 2.06;
+      var nx = Math.cos(ang), ny = Math.sin(ang);
+
+      /* Graceful envelope: vanishes completely on the approaching-sunrise left, blooms softly across right-center */
+      var envL = ease5(Math.max(0, Math.min(1, (u - .26) / .30)));
+      var envR = ease5(Math.max(0, Math.min(1, (1.02 - u) / .22)));
+      var env = envL * envR;
+
+      /* Single gentle, unbroken serpentine fold — quiet & elegant */
+      var swell = .55 + .45 * Math.sin(u * 4.8 - drift * 1.45 + .5);
+      var ripple = .78 + .22 * Math.sin(u * 11.2 - drift * 2.4 + Math.sin(u * 3.2) * .8);
+      var intensity = env * Math.pow(swell, 1.15) * ripple;
+
+      var baseR = R + atm * (1.16 + .20 * Math.sin(u * 4.4 - drift * 1.1 + .3));
+      var topR = baseR + atm * (2.25 + 1.65 * intensity);
+
+      var bx = Cx + nx * baseR, by = Cy + ny * baseR;
+      var tx = Cx + nx * topR, ty = Cy + ny * topR;
+
+      if (iA > 0 && intensity > .008) {
+        var mx0 = (prevBx + bx) * .5, my0 = (prevBy + by) * .5;
+        var mx1 = (prevTx + tx) * .5, my1 = (prevTy + ty) * .5;
+        var sgA = g.createLinearGradient(mx0, my0, mx1, my1);
+        var gAl = Math.min(.36, intensity * .38);
+        var rAl = Math.min(.22, intensity * .24);
+        sgA.addColorStop(0, 'rgba(92,248,162,0)');
+        sgA.addColorStop(.08, 'rgba(116,255,176,' + (gAl * 1.05).toFixed(3) + ')');
+        sgA.addColorStop(.22, 'rgba(70,228,140,' + (gAl * .72).toFixed(3) + ')');
+        sgA.addColorStop(.42, 'rgba(72,158,128,' + (gAl * .22).toFixed(3) + ')');
+        sgA.addColorStop(.62, 'rgba(168,36,68,' + (rAl * .66).toFixed(3) + ')');
+        sgA.addColorStop(.84, 'rgba(142,20,52,' + (rAl * .32).toFixed(3) + ')');
+        sgA.addColorStop(1, 'rgba(116,14,42,0)');
+        g.fillStyle = sgA;
+        g.beginPath();
+        g.moveTo(prevBx, prevBy); g.lineTo(bx, by);
+        g.lineTo(tx, ty); g.lineTo(prevTx, prevTy);
+        g.closePath();
+        g.fill();
+
+        /* Whisper-faint vertical magnetic silk filament only at the quiet crest of the veil */
+        if (intensity > .38 && iA % 3 === 0) {
+          var sh = .5 + .5 * Math.sin(u * 48 - drift * 6.5);
+          var fG = g.createLinearGradient(bx, by, bx + nx * (topR - baseR) * .42, by + ny * (topR - baseR) * .42);
+          fG.addColorStop(0, 'rgba(182,255,212,0)');
+          fG.addColorStop(.16, 'rgba(170,255,204,' + (intensity * sh * .15).toFixed(3) + ')');
+          fG.addColorStop(.60, 'rgba(86,226,148,' + (intensity * sh * .05).toFixed(3) + ')');
+          fG.addColorStop(1, 'rgba(86,226,148,0)');
+          g.strokeStyle = fG; g.lineWidth = 1.1;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + nx * (topR - baseR) * .42, by + ny * (topR - baseR) * .42); g.stroke();
+        }
+      }
+      prevBx = bx; prevBy = by; prevTx = tx; prevTy = ty;
+    }
+    g.restore();
+
+    /* 4. Understated, Authentic 4-Layer Night-Side Atmosphere (ESA313457):
+       Troposphere (warm orange) -> Stratosphere (white & cobalt blue) -> Mesosphere (delicate rose-pink) ->
+       ~100 km Lowest Airglow (hair-thin orange & faintly green arc) */
+    var bandOuter = R + atm * 1.48;
+    var rg = g.createRadialGradient(Cx, Cy, R - 1, Cx, Cy, bandOuter);
+    rg.addColorStop(0, 'rgba(196,76,30,.86)');      /* Troposphere base: warm burnt orange */
+    rg.addColorStop(.08, 'rgba(224,112,50,.82)');   /* Troposphere upper edge */
+    rg.addColorStop(.14, 'rgba(248,242,238,.86)');  /* Lower stratosphere: clean luminous white */
+    rg.addColorStop(.22, 'rgba(142,198,252,.80)');  /* Mid stratosphere: clear pale blue */
+    rg.addColorStop(.32, 'rgba(56,120,228,.58)');   /* Upper stratosphere: deep cobalt blue */
+    rg.addColorStop(.44, 'rgba(112,92,162,.24)');   /* Stratopause transition */
+    rg.addColorStop(.55, 'rgba(184,104,136,.18)');  /* Mesosphere: whisper-soft rose-pink */
+    rg.addColorStop(.66, 'rgba(146,82,110,.09)');   /* Upper mesosphere */
+    rg.addColorStop(.74, 'rgba(218,132,76,.40)');   /* ~100 km Lowest Airglow: thin orange line */
+    rg.addColorStop(.79, 'rgba(136,222,142,.20)');  /* ~100 km upper edge: faintly green airglow */
+    rg.addColorStop(.88, 'rgba(66,120,90,.03)');
+    rg.addColorStop(1, 'rgba(2,3,9,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(Cx, Cy, bandOuter, -PI * .5 - angSpan * 1.14, -PI * .5 + angSpan * 1.14);
+    g.lineTo(Cx, Cy); g.closePath(); g.fill();
+
+    /* Quiet pre-dawn brightening hugging ONLY the far-left stratosphere (sunrise approaching off-frame) */
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    var srSpan = W * .36;
+    var sunStrat = g.createLinearGradient(0, limbY(0), srSpan, limbY(srSpan));
+    sunStrat.addColorStop(0, 'rgba(255,252,248,.82)');
+    sunStrat.addColorStop(.30, 'rgba(216,238,255,.58)');
+    sunStrat.addColorStop(.68, 'rgba(84,154,242,.22)');
+    sunStrat.addColorStop(1, 'rgba(30,72,168,0)');
+    g.strokeStyle = sunStrat; g.lineWidth = atm * .20; g.lineCap = 'round';
+    g.beginPath(); g.arc(Cx, Cy, R + atm * .22, -PI * .5 - angSpan * 1.12, -PI * .5 - angSpan * .18); g.stroke();
+
+    /* Delicate ~100 km airglow twin hairline */
+    var airglowR = R + atm * 1.10;
+    var agO = g.createLinearGradient(0, limbY(0), W, limbY(W));
+    agO.addColorStop(0, 'rgba(232,148,94,.28)');
+    agO.addColorStop(.36, 'rgba(238,142,82,.54)');
+    agO.addColorStop(.74, 'rgba(214,122,68,.42)');
+    agO.addColorStop(1, 'rgba(170,92,52,.18)');
+    g.strokeStyle = agO; g.lineWidth = Math.max(1.6, atm * .055);
+    g.beginPath(); g.arc(Cx, Cy, airglowR, -PI * .5 - angSpan * 1.12, -PI * .5 + angSpan * 1.12); g.stroke();
+
+    var agG = g.createLinearGradient(0, limbY(0), W, limbY(W));
+    agG.addColorStop(0, 'rgba(124,220,152,.06)');
+    agG.addColorStop(.45, 'rgba(134,232,150,.26)');
+    agG.addColorStop(.82, 'rgba(112,218,138,.22)');
+    agG.addColorStop(1, 'rgba(86,174,116,.08)');
+    g.strokeStyle = agG; g.lineWidth = Math.max(1.1, atm * .038);
+    g.beginPath(); g.arc(Cx, Cy, airglowR + atm * .048, -PI * .5 - angSpan * 1.12, -PI * .5 + angSpan * 1.12); g.stroke();
+    g.restore();
+
+    /* 5. Subtle Tropospheric Cloud-Top Silhouettes etched delicately along the orange troposphere */
+    g.save();
+    for (var ci = 0; ci < (mob ? 7 : 12); ci++) {
+      var cu = .08 + (ci / (mob ? 6 : 11)) * .84;
+      var cAng = -PI * .5 + (cu - .5) * angSpan * 1.88;
+      var cR = R + atm * (.055 + .045 * h01(ci * 4.7));
+      var ccx = Cx + Math.cos(cAng) * cR, ccy = Cy + Math.sin(cAng) * cR;
+      var cw = W * (.020 + .028 * h01(ci * 7.1)), ch = Math.max(1.5, atm * (.032 + .026 * h01(ci * 2.9)));
+      g.save();
+      g.translate(ccx, ccy); g.rotate(cAng + PI * .5);
+      var clG = g.createRadialGradient(0, 0, 0, 0, 0, cw);
+      clG.addColorStop(0, 'rgba(12,8,14,.74)');
+      clG.addColorStop(.62, 'rgba(20,12,18,.38)');
+      clG.addColorStop(1, 'rgba(20,12,18,0)');
+      g.fillStyle = clG;
+      g.beginPath(); g.ellipse(0, 0, cw, ch, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+    g.restore();
+
+    /* 6. Quiet Dark Night-Side Earth Silhouette below R (minimalistic, pure velvet stillness) */
+    g.save();
+    g.beginPath(); g.arc(Cx, Cy, R + 1, 0, TAU); g.clip();
+    var eg = g.createLinearGradient(0, apexY - 6, 0, H);
+    eg.addColorStop(0, '#0d0911');
+    eg.addColorStop(.14, '#04050c');
+    eg.addColorStop(.46, '#020308');
+    eg.addColorStop(1, '#010105');
+    g.fillStyle = eg; g.fillRect(0, 0, W, H);
+    var inTro = g.createRadialGradient(Cx, Cy, R - atm * .26, Cx, Cy, R + 1);
+    inTro.addColorStop(0, 'rgba(182,72,30,0)');
+    inTro.addColorStop(.65, 'rgba(188,78,34,.18)');
+    inTro.addColorStop(1, 'rgba(216,100,44,.40)');
+    g.fillStyle = inTro;
+    g.beginPath(); g.arc(Cx, Cy, R + 1, -PI * .5 - angSpan * 1.14, -PI * .5 + angSpan * 1.14);
+    g.lineTo(Cx, Cy); g.closePath(); g.fill();
+    g.restore();
+
+    /* 7. Subtle vignette & analog film grain */
+    var vig = g.createRadialGradient(W * .50, H * .56, Math.min(W, H) * .28, W * .50, H * .50, Math.hypot(W, H) * .66);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(.76, 'rgba(0,0,0,.16)');
+    vig.addColorStop(1, 'rgba(0,0,0,.46)');
+    g.fillStyle = vig; g.fillRect(0, 0, W, H);
+
+    var pat = g.createPattern(grainTile(), 'repeat');
+    if (pat) { g.globalAlpha = .032 * p; g.fillStyle = pat; g.fillRect(0, 0, W, H); g.globalAlpha = p; }
+
+    /* 8. Soft edge feathering */
+    if (opts.featherTop || opts.featherBottom) {
+      g.globalCompositeOperation = 'destination-in';
+      var fm = g.createLinearGradient(0, 0, 0, H);
+      if (opts.featherTop) { fm.addColorStop(0, 'rgba(0,0,0,0)'); fm.addColorStop(.07, 'rgba(0,0,0,.85)'); fm.addColorStop(.14, 'rgba(0,0,0,1)'); }
+      else fm.addColorStop(0, 'rgba(0,0,0,1)');
+      if (opts.featherBottom) { fm.addColorStop(.86, 'rgba(0,0,0,1)'); fm.addColorStop(.94, 'rgba(0,0,0,.78)'); fm.addColorStop(1, 'rgba(0,0,0,0)'); }
+      else fm.addColorStop(1, 'rgba(0,0,0,1)');
+      g.fillStyle = fm; g.fillRect(0, 0, W, H);
+    }
+    g.restore();
+  }
+
   var LIST = [
     { id: 'triple',
       name: 'Triple rainbow',
@@ -928,6 +1488,16 @@
         g.restore();
       } },
 
+    { id: 'kelvin',
+      name: 'Kelvin–Helmholtz clouds',
+      line: 'Velocity shear tilts pink cumulus billows into breaking sky-waves — curling atmospheric surf over mountain ridges.',
+      refs: [
+        ['Wyoming waves', 'https://www.washingtonpost.com/weather/2022/12/08/kelvin-helmholtz-wave-clouds-wyoming/'],
+        ['Instability', 'https://en.wikipedia.org/wiki/Kelvin%E2%80%93Helmholtz_instability']
+      ],
+      bows: [0, 0, 0],
+      draw: function (g, c) { drawKelvinHelmholtz(g, c.W, c.H, c.t, c.dark, c.p); } },
+
     { id: 'belt',
       name: 'Belt of Venus',
       line: 'The anti-twilight arch: a rose-pink band above the blue shadow of the Earth, a full moon rising over a serene ocean.',
@@ -941,10 +1511,20 @@
       draw: function (g, c) { drawGreenFlash(g, c.W, c.H, c.t, c.dark, c.p); } },
 
     { id: 'orbit',
-      name: 'Orbital sunrise',
-      line: 'Earth’s limb seen from orbit: Rayleigh-scattered cerulean thinning into void black, a crescent moon and a quiet satellite passing.',
+      name: 'Earth’s limb',
+      line: 'Orbital sunrise — a razor of sunlit blue curving into the dark, a crescent moon and a quiet satellite.',
       bows: [0, 0, 0],
-      draw: function (g, c) { drawOrbitalLimb(g, c.W, c.H, c.t, c.dark, c.p, { featherTop: c.dark }); } }
+      draw: function (g, c) { drawOrbitalLimb(g, c.W, c.H, c.t, c.dark, c.p, { featherTop: c.dark }); } },
+
+    { id: 'antarctic',
+      name: 'Antarctic aurora',
+      line: 'Orange troposphere, blue stratosphere, pink mesosphere, 100 km airglow, and a solitary green-crimson aurora fleeing sunrise.',
+      refs: [
+        ['ESA / Gerst (2014)', 'https://en.wikipedia.org/wiki/Aurora#/media/File:Antarctic_aurora_ESA313457.jpg'],
+        ['Auroras from space', 'https://www.livescience.com/space/the-sun/stunning-photos-of-auroras-seen-from-space']
+      ],
+      bows: [0, 0, 0],
+      draw: function (g, c) { drawAntarcticAurora(g, c.W, c.H, c.t, c.dark, c.p, { featherTop: c.dark }); } }
   ];
   var BY = {}; LIST.forEach(function (o) { BY[o.id] = o; });
 
@@ -1032,5 +1612,5 @@
       refresh: function () { if (W) paint(); }
     };
   }
-  window.SkyOptics = { mount: mount, list: LIST, drawBeltOfVenus: drawBeltOfVenus, drawOrbitalLimb: drawOrbitalLimb, drawSatellite: drawSatellite };
+  window.SkyOptics = { mount: mount, list: LIST, drawBeltOfVenus: drawBeltOfVenus, drawKelvinHelmholtz: drawKelvinHelmholtz, drawOrbitalLimb: drawOrbitalLimb, drawAntarcticAurora: drawAntarcticAurora, drawSatellite: drawSatellite };
 })();
