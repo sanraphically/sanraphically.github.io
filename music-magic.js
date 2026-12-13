@@ -1,7 +1,8 @@
 /* Sanraphically · Sanctuary Playlist Visual-Audio Experience
    Tracks (each with 30s perceptual fade-in & 30s decrescendo / diminuendo):
-     1. QSqVRNWGlKI — Mrs Magic (orchestral-version) · Strawberry Guy (4/4, 80->132 BPM)
-     2. MkTKLGScWKY — Beanie (Ambient Version) · Chezile, VØVK (3/4 waltz, ♩ = 139 from the sheet)
+     1. v0YTP4nXgYA — Đi Qua Cầu Vồng (Beat) · Phúc Bồ, Rick, Kellie (instrumental, 4/4, 118 BPM)
+     2. QSqVRNWGlKI — Mrs Magic (orchestral-version) · Strawberry Guy (4/4, 80->132 BPM)
+     3. MkTKLGScWKY — Beanie (Ambient Version) · Chezile, VØVK (3/4 waltz, ♩ = 139 from the sheet)
         The 2:32 upload (qcboKr_2JPA) is blocked from playing on other sites, so this uses
         VØVK's own 1-hour upload of the same ambient version and stops after one 2:32 pass.
    - A track YouTube refuses to play here is skipped instead of leaving the player stuck
@@ -14,11 +15,22 @@
 
   var FADE_IN_SEC = 30;
   var FADE_OUT_SEC = 30;
-  var STORAGE_TIME = 'sanra-music-t';
-  var STORAGE_IDX = 'sanra-music-idx';
+  var STORAGE_TIME = 'sanra-music-t2';
+  var STORAGE_IDX = 'sanra-music-idx2'; // new keys with the new song order, so old saved places don't land in the wrong song
   var STORAGE_OFF = 'sanra-music-off';
 
   var TRACKS = [
+    {
+      id: 'v0YTP4nXgYA',
+      title: 'Đi Qua Cầu Vồng (Beat)',
+      artist: 'Phúc Bồ, Rick, Kellie',
+      dur: 220,
+      meter: 4,
+      bpmIntro: 118,
+      introSec: 0,
+      bpm: 118,
+      glyphs: ['♪', '♫', '♩', '♬', '♪', '♫', '𝄞']
+    },
     {
       id: 'QSqVRNWGlKI',
       title: 'Mrs Magic (orchestral)',
