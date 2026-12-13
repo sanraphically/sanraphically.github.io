@@ -502,6 +502,33 @@
     }
   }
 
+  /* ---------------- Beat lookup for the hero arrow ---------------- */
+  /* Seconds from now to the beat nearest `want`, between min and max (bar = first beats of bars only).
+     null when nothing is playing. */
+  function beatIn(min, max, want, bar) {
+    if (!playing || !player || typeof player.getCurrentTime !== 'function') return null;
+    var tr = curTrack(), now, best = null;
+    try { now = player.getCurrentTime(); } catch (e) { return null; }
+    if (!isFinite(now)) return null;
+    function consider(at) {
+      var d = at - now;
+      if (d >= min && d <= max && (best === null || Math.abs(d - want) < Math.abs(best - want))) best = d;
+    }
+    var step, t;
+    for (step = 60 / tr.bpmIntro * (bar ? tr.meter : 1), t = 0; t < tr.introSec; t += step) consider(t);
+    for (step = 60 / tr.bpm * (bar ? tr.meter : 1), t = tr.introSec; t < tr.dur; t += step) consider(t);
+    return best;
+  }
+  /* Tell the page when music first starts on this visit. YouTube can report "playing" for a moment
+     even when the browser blocks autoplay, so an untapped start only counts once it has lasted. */
+  var startedByTap = false, announced = false;
+  function announceStart() {
+    if (announced) return;
+    if (startedByTap) announced = true;
+    else setTimeout(function () { if (playing) announced = true; }, 1500);
+    document.dispatchEvent(new CustomEvent('sanra:music', { detail: { tap: startedByTap } }));
+  }
+
   /* ---------------- Track Switching & Playback Controls ---------------- */
   function selectTrack(idx, autoPlay) {
     trackIdx = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
@@ -536,6 +563,7 @@
   }
 
   function startPlayback(fromGesture) {
+    if (fromGesture) startedByTap = true;
     userOff = false;
     waitingGesture = false;
     persistState(savedTime || lastTime, false);
@@ -675,6 +703,7 @@
           if (!S) return;
           if (ev.data === S.PLAYING) {
             playing = true;
+            announceStart();
             userOff = false;
             waitingGesture = false;
             blockedRun = 0;
@@ -747,6 +776,7 @@
     tracks: TRACKS,
     computeEnvelope: computeEnvelope,
     selectTrack: selectTrack,
+    beatIn: beatIn,
     spawnDemoBurst: function (env) {
       var e = env != null ? env : 0.88;
       for (var k = 0; k < 5; k++) spawnBeatNotes(k, 2 + k * 0.5, e);

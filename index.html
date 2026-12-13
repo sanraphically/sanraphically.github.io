@@ -239,13 +239,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* Opening: swift, sleek ~1.4s arrival so the hero is immediately readable and alive */
 .play .horizon{animation:growx .65s cubic-bezier(.22,1,.36,1) .04s both}
-.play .arc{animation:draw 1.05s cubic-bezier(.32,.04,.22,1) .14s both}
-.play .head{animation:draw .22s ease-out 1.12s both}
-.play .barb{animation:draw .24s ease-out calc(.9s + var(--i)*7ms) both}
+/* The arrow alone is slow: it lifts off at .3s and flies for --fly. The script sets --fly so it lands on a beat */
+.fly .arc{animation:draw var(--fly,4.5s) cubic-bezier(.45,.05,.5,.95) .3s both}
+.fly .barb{animation:draw .5s ease-out calc(.3s + var(--fly,4.5s)*.86 + var(--i)*14ms) both}
+.fly .head{animation:draw .26s ease-out calc(.08s + var(--fly,4.5s)) both}
 .play .g{animation:trace .82s ease-in-out calc(.28s + var(--i)*32ms) both,fillin .55s ease calc(.56s + var(--i)*32ms) both}
 .glint{animation:glint 2.6s cubic-bezier(.4,0,.3,1) 11s infinite}
-.play .glint{animation:glint 2.4s cubic-bezier(.4,0,.3,1) 1.5s 1,glint 2.6s cubic-bezier(.4,0,.3,1) 13s infinite}
-.play .tip{animation:pop .55s cubic-bezier(.2,1.6,.4,1) 1.15s both,twinkle 6.5s ease-in-out 2.2s infinite}
+.fly .glint{animation:glint 2.6s cubic-bezier(.4,0,.3,1) calc(var(--fly,4.5s) + 8s) infinite}
+.fly .tip{animation:pop .55s cubic-bezier(.2,1.6,.4,1) calc(.26s + var(--fly,4.5s)) both,twinkle 6.5s ease-in-out calc(1.4s + var(--fly,4.5s)) infinite}
 .play .pillar{animation:growy .78s cubic-bezier(.22,1,.36,1) .42s both}
 .play .s i{animation:growy .68s cubic-bezier(.22,1,.36,1) calc(.44s + var(--i)*14ms) both}
 .play .aura{animation:fade .9s ease .45s both}
@@ -904,8 +905,31 @@ var hero=document.querySelector('.hero'),intro=performance.now(),revealedOnce=fa
 function startHero(){
   if(reduce){hero.classList.remove('play');return}
   hero.classList.remove('play');void hero.offsetWidth;hero.classList.add('play');
-  intro=performance.now();landed=false;burstAt=0;wakeAir();
+  intro=performance.now();flyArrow();
 }
+/* The arrow's flight. With music playing it lands on the first beat of a bar;
+   without, it takes six beats of Mrs Magic's opening (80 BPM = 4.5s). */
+var LIFT=.3,FLIGHT=4.5;
+function beatIn(min,max,want,bar){return window.SanraMusic&&SanraMusic.beatIn?SanraMusic.beatIn(min,max,want,bar):null}
+function flyArrow(){
+  var land=beatIn(3.9,7,LIFT+FLIGHT,true)||LIFT+FLIGHT;
+  hero.style.setProperty('--fly',(land-LIFT).toFixed(3)+'s');
+  hero.classList.remove('fly');void hero.offsetWidth;hero.classList.add('fly');
+  landed=false;burstAt=0;wakeAir();
+}
+/* Music starting mid-flight: ease the speed a touch so the landing meets the nearest beat.
+   Started by a tap after the arrow has landed: let it fly once more, with the song. */
+document.addEventListener('sanra:music',function(e){
+  if(reduce||!heroOn||scrollY>heroH*.4||!flight||!flight.getAnimations)return;
+  var a=flight.getAnimations()[0],left=a&&a.playState==='running'?(a.effect.getComputedTiming().endTime-a.currentTime)/1000:0;
+  if(left>.8){
+    var to=beatIn(left*.75,left*1.35,left,false);
+    if(to)hero.querySelectorAll('.arc,.head,.barb,.tip').forEach(function(el){el.getAnimations().forEach(function(x){if(x.animationName!=='twinkle')x.updatePlaybackRate(left/to)})});
+  }else if(!left&&e.detail&&e.detail.tap){
+    var parts=[].map.call(hero.querySelectorAll('.arc,.head,.barb,.tip'),function(el){return el.animate({opacity:0},{duration:320,easing:'ease-out',fill:'forwards'})});
+    setTimeout(function(){flyArrow();parts.forEach(function(x){x.cancel()})},340);
+  }
+});
 function notifyRevealed(){
   if(revealedOnce)return;revealedOnce=true;
   document.dispatchEvent(new CustomEvent('sanra:revealed'));
@@ -1007,10 +1031,10 @@ function drawMinis(now,dark){
 }
 function drawFlight(now,t,dark){
   if(reduce||!heroOn||!flight||!hero.classList.contains('play'))return;
-  /* Pure time-based progress matching .play .arc (1.05s delay .14s) — zero per-frame layout thrash */
-  var u=(t-.14)/1.05;
-  if(u<=0&&!burstAt)return;
-  var prog=u<=0?0:u>=1?1:(u<.5?2.2*u*u:1-Math.pow(1-u,2.3));
+  if(landed&&!burstAt)return;
+  /* Read the line's own progress, so the light always sits exactly on its drawn end */
+  var prog=landed?1:1-(parseFloat(getComputedStyle(flight).strokeDashoffset)||0);
+  if(prog<=0)return;
   if(!flightM){flightM=flight.getScreenCTM();var r=tipEl&&tipEl.getBoundingClientRect();if(r)flightTip={x:(r.left+r.right)/2,y:(r.top+r.bottom)/2+scrollY}}
   var m=flightM;if(!m)return;
   var mode=dark?'night':'ink',sy=scrollY;
@@ -1020,7 +1044,7 @@ function drawFlight(now,t,dark){
     var L=flightLen*prog,tail=flightLen*Math.min(.2,prog*1.1)*(1-.8*Math.max(0,(prog-.9)/.1)),pts=[];
     for(var j=0;j<=14;j++)pts.push(at(L-tail*j/14));
     trail(ax,pts,mode);cometHead(ax,pts[0],Math.max(1.9,34*m.a),mode);
-  }else if(prog>=.999&&!landed&&t>.9){landed=true;burstAt=now}
+  }else if(prog>=.999&&!landed){landed=true;burstAt=now}
   if(burstAt&&flightTip){
     var q=(now-burstAt)/1400;
     if(q>=1)burstAt=0;else burst(ax,flightTip.x,flightTip.y-sy,q,Math.max(34,640*m.a),dark);
@@ -1907,7 +1931,7 @@ window.__display={themes:[['light','Day'],['dark','Night']],
   set:function(v){var b=document.querySelector('[data-toggle]');if(b&&window.__display.get()!==v)b.click()},
   motion:function(){location.reload()}};
 </script>
-<script src="music-magic.js?v=4" defer></script>
+<script src="music-magic.js?v=5" defer></script>
 <script src="display.js?v=1" defer></script>
 </body>
 </html>
