@@ -206,8 +206,8 @@
         statusEl.textContent = savedTime > 1 ? ('Off · saved at ' + formatTime(savedTime)) : 'Off';
       } else if (playing) {
         var rem = Math.max(0, trackDur - lastTime);
-        if (lastTime < Math.min(FADE_IN_SEC, trackDur * 0.45)) statusEl.textContent = 'Crescendo · fading in';
-        else if (rem <= Math.min(FADE_OUT_SEC, trackDur * 0.45)) statusEl.textContent = 'Decrescendo · fading out';
+        if (lastTime < Math.min(FADE_IN_SEC, trackDur * 0.45)) statusEl.textContent = 'Fading in';
+        else if (rem <= Math.min(FADE_OUT_SEC, trackDur * 0.45)) statusEl.textContent = 'Fading out';
         else statusEl.textContent = tr.artist;
       } else if (waitingGesture) {
         statusEl.textContent = 'Tap Play to hear ' + tr.title;
